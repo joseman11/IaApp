@@ -557,7 +557,7 @@ def algoritmo_genetico(
         siguiente = [i for i, _ in ordenados[:elitismo]]
         while len(siguiente) < poblacion:
             padres = [rng.choice(individuos) for _ in range(3)]
-            p1 = padres[0] if sentido == "max" else padres[0]
+            p1 = padres[0]
             p2 = max(padres, key=lambda i: valores[i]) if sentido == "max" else min(padres, key=lambda i: valores[i])
             hijo = int(round((p1 + p2) / 2))
             if rng.random() < mutacion:
@@ -581,7 +581,8 @@ def algoritmo_genetico(
         traza=traza,
         notas=[
             "Codificación: cada individuo es un valor del dominio (índice en valores_objetivo).",
-            f"Selección por torneo, cruce aritmético y mutación ±paso con probabilidad {mutacion:g}.",
+            "Cada hijo promedia un individuo al azar con el mejor de tres elegidos al azar (torneo).",
+            f"Mutación ±paso con probabilidad {mutacion:g}.",
             f"Elitismo: {elitismo} individuos; semilla {semilla}.",
         ],
         sentido=sentido,
