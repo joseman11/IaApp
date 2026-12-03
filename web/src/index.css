@@ -68,6 +68,16 @@
   }
 }
 
+/* Cursor de la credencial 3D: el lienzo no recibe eventos, así que se fija en la raíz. */
+.credencial-grab * {
+  cursor: grab !important;
+}
+
+.credencial-grabbing * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
 /* Escala tipográfica: teléfono / tableta / escritorio. */
 @utility t-principal {
   font-family: var(--font-display);
@@ -169,5 +179,9 @@
   .animate-giro,
   .animate-giro-lento {
     animation: none;
+  }
+
+  * {
+    transition: none !important;
   }
 }

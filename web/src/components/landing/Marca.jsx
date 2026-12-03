@@ -27,7 +27,7 @@ export default function Marca({ texto, animada = false, className = "" }) {
   }, []);
 
   return (
-    <div ref={caja} aria-hidden="true" className={`w-full ${className}`}>
+    <div ref={caja} aria-hidden="true" className={`pointer-events-none w-full select-none ${className}`}>
       <span
         ref={linea}
         className="block w-max font-display leading-[0.74] font-extrabold tracking-[-0.045em] whitespace-nowrap"

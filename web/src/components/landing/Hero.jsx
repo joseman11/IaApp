@@ -2,17 +2,21 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { HERO } from "../../config/content.js";
-import { RESORTES } from "../../config/theme.js";
+import { MEDIA, RESORTES } from "../../config/theme.js";
+import { useMedia } from "../../lib/useMedia.js";
+import Credencial from "../credential/Credencial.jsx";
 import Rombo from "../ui/Rombo.jsx";
 import Marca from "./Marca.jsx";
 
-export default function Hero({ children }) {
+export default function Hero() {
   const seccion = useRef(null);
   const reducido = useReducedMotion();
+  // En teléfono la credencial va en el flujo: con parallax, el texto la invadiría.
+  const quieto = useMedia(MEDIA.telefono) || reducido;
   const { scrollYProgress } = useScroll({ target: seccion, offset: ["start start", "end start"] });
   // Menú y descripción se quedan atrás respecto al scroll; la marca, un poco más.
-  const desfaseMenu = useTransform(scrollYProgress, [0, 1], ["0svh", reducido ? "0svh" : "38svh"]);
-  const desfaseMarca = useTransform(scrollYProgress, [0, 1], ["0svh", reducido ? "0svh" : "56svh"]);
+  const desfaseMenu = useTransform(scrollYProgress, [0, 1], ["0svh", quieto ? "0svh" : "38svh"]);
+  const desfaseMarca = useTransform(scrollYProgress, [0, 1], ["0svh", quieto ? "0svh" : "56svh"]);
 
   const entrada = (desde, delay) => ({
     initial: reducido ? false : { y: desde, opacity: 0 },
@@ -32,10 +36,10 @@ export default function Hero({ children }) {
       </h1>
       <motion.div
         style={{ y: desfaseMenu }}
-        className="flex flex-col gap-e3 pt-e6 tab:px-e3 tab:pt-[160px] desk:gap-e2 desk:px-e6 desk:pt-[clamp(48px,13.5svh,151px)] wide:flex-row wide:justify-between wide:pr-e2"
+        className="flex flex-col gap-e3 pt-e6 tab:px-e3 tab:pt-[160px] desk:gap-e2 desk:px-e6 desk:pt-[clamp(24px,9svh,151px)] wide:flex-row wide:justify-between wide:pr-e2"
       >
         <div>
-          <ul className="t-principal">
+          <ul className="t-principal leading-none">
             {HERO.menu.map((item, indice) => (
               <motion.li key={item.texto} {...entrada(-96, indice * 0.2)}>
                 <Link to={item.destino} className="inline-block transition-colors duration-150 hover:text-naranja">
@@ -58,7 +62,7 @@ export default function Hero({ children }) {
         </div>
         <motion.div
           {...entrada(96, 1)}
-          className="flex items-end justify-between gap-e2 tab:max-w-[400px] wide:mt-[33px] wide:w-[232px] wide:flex-col wide:items-start"
+          className="flex items-end justify-between gap-e2 tab:max-w-[400px] wide:mt-[96px] wide:w-[232px] wide:flex-col wide:items-start"
         >
           <p className="t-cuerpo">{HERO.descripcion}</p>
           <Rombo tamano={48} className="m-2">
@@ -68,7 +72,7 @@ export default function Hero({ children }) {
           </Rombo>
         </motion.div>
       </motion.div>
-      {children}
+      <Credencial seccion={seccion} />
       <motion.div style={{ y: desfaseMarca }} className="text-naranja">
         <Marca texto={HERO.marca} animada />
       </motion.div>
