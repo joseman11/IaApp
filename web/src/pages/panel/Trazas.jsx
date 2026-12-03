@@ -13,7 +13,7 @@ function metricasDe(resultado, optimizacion) {
         { etiqueta: "Mejor valor", valor: resultado.mejor_valor },
         { etiqueta: "Evaluaciones de f", valor: resultado.evaluaciones },
         { etiqueta: "Iteraciones", valor: resultado.iteraciones || resultado.generaciones },
-        { etiqueta: "Tiempo (ms)", valor: resultado.tiempo_ms },
+        { etiqueta: "Tiempo (ms)", valor: Number(resultado.tiempo_ms.toFixed(3)) },
       ]
     : [
         { etiqueta: "Éxito", valor: resultado.exito ? "sí" : "no" },
