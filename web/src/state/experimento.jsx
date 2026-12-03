@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { csvDe, descargar, obtenerEjemplos, post } from "../lib/api.js";
 
 const Contexto = createContext(null);
@@ -57,33 +57,60 @@ export function ProveedorExperimento({ children }) {
     cargarEjemplos();
   }, []);
 
-  /** Ejecuta una operación mostrando carga y error. */
+  // Cambia cuando cambian los datos de entrada: lo que se pidió antes ya no vale.
+  const version = useRef(0);
+
+  /**
+   * Ejecuta una operación mostrando carga y error. Le pasa `vigente()`, que es falso
+   * si el archivo o las respuestas cambiaron mientras la API contestaba.
+   */
   async function conEstado(operacion) {
+    const inicial = version.current;
+    const vigente = () => version.current === inicial;
     setOcupado(true);
     setError("");
     try {
-      await operacion();
+      await operacion(vigente);
     } catch (exc) {
-      setError(exc.message);
+      if (vigente()) setError(exc.message);
     } finally {
       setOcupado(false);
     }
   }
 
-  async function cargarPreguntas() {
+  /** Descarta todo lo que se calculó con las respuestas anteriores. */
+  function invalidar() {
+    version.current += 1;
+    setConfig(null);
+    setPlan(null);
+    setEjecucion(null);
+    setComparacion(null);
+  }
+
+  function responder(clave, dato) {
+    setRespuestas((anterior) => ({ ...anterior, [clave]: dato }));
+    if (ejecucion) {
+      setMensaje("Cambiaste una respuesta: se descartaron los resultados anteriores. Guarda y vuelve a ejecutar.");
+    }
+    invalidar();
+  }
+
+  async function cargarPreguntas(vigente) {
     if (!analisis?.valido) return;
     const datos = await post("/api/questions", { analisis, respuestas });
+    if (!vigente()) return;
     setPreguntas(datos.preguntas);
     setRespuestas((anterior) => aplicarDefectos(datos.preguntas, anterior));
   }
 
-  async function cargarPlan(configNuevo) {
+  async function cargarPlan(vigente, configNuevo) {
     const datos = await post("/api/inferir", { config: configNuevo });
-    setPlan(datos.plan);
+    if (vigente()) setPlan(datos.plan);
   }
 
-  async function cargarComparacion(identificador) {
-    setComparacion(await post("/api/comparar", { id: identificador }));
+  async function cargarComparacion(vigente) {
+    const datos = await post("/api/comparar", { id: ejecucion.id });
+    if (vigente()) setComparacion(datos);
   }
 
   function mostrar(destino) {
@@ -96,20 +123,15 @@ export function ProveedorExperimento({ children }) {
   function ir(destino) {
     mostrar(destino);
     if (destino === 2 && analisis?.valido) conEstado(cargarPreguntas);
-    if (destino === 3 && config && !plan) conEstado(() => cargarPlan(config));
-    if (destino === 5 && ejecucion && !comparacion) {
-      conEstado(() => cargarComparacion(ejecucion.id));
-    }
+    if (destino === 3 && config && !plan) conEstado((vigente) => cargarPlan(vigente, config));
+    if (destino === 5 && ejecucion && !comparacion) conEstado(cargarComparacion);
   }
 
   function limpiarResultados() {
+    invalidar();
     setAnalisis(null);
     setRespuestas({});
     setPreguntas([]);
-    setConfig(null);
-    setPlan(null);
-    setEjecucion(null);
-    setComparacion(null);
     setMensaje("");
     setError("");
   }
@@ -128,15 +150,16 @@ export function ProveedorExperimento({ children }) {
   }
 
   const analizarTexto = () =>
-    conEstado(async () => {
+    conEstado(async (vigente) => {
       const datos = await post("/api/analyze", { texto });
+      if (!vigente()) return;
+      // Analizar de nuevo borra las respuestas, y con ellas lo que dependía de ellas.
+      limpiarResultados();
       if (datos.error) {
-        setAnalisis(null);
         setError(datos.error);
         return;
       }
       setAnalisis(datos.analisis);
-      setRespuestas({});
       if (!datos.analisis.valido) {
         setMensaje("El archivo se leyó, pero contiene errores de estructura.");
         return;
@@ -145,13 +168,20 @@ export function ProveedorExperimento({ children }) {
     });
 
   const guardarRespuestas = () =>
-    conEstado(async () => {
+    conEstado(async (vigente) => {
+      // Cualquier cambio anula la configuración: si sigue ahí, no hay nada que recalcular.
+      if (config && plan) {
+        mostrar(3);
+        return;
+      }
       const datos = await post("/api/config", { analisis, respuestas });
+      if (!vigente()) return;
       if (datos.error) {
         setError(datos.error);
         return;
       }
       const actualizadas = await post("/api/questions", { analisis, respuestas });
+      if (!vigente()) return;
       if (claves(preguntas) !== claves(actualizadas.preguntas)) {
         setPreguntas(actualizadas.preguntas);
         setRespuestas((anterior) => aplicarDefectos(actualizadas.preguntas, anterior));
@@ -159,25 +189,26 @@ export function ProveedorExperimento({ children }) {
         return;
       }
       setConfig(datos.config);
-      await cargarPlan(datos.config);
-      mostrar(3);
+      await cargarPlan(vigente, datos.config);
+      if (vigente()) mostrar(3);
     });
 
   const ejecutarExperimento = () =>
-    conEstado(async () => {
+    conEstado(async (vigente) => {
       const datos = await post("/api/ejecutar", {
         config,
         algoritmos: plan.experimento.algoritmos,
       });
+      if (!vigente()) return;
       setEjecucion(datos);
       setComparacion(null);
       mostrar(4);
     });
 
   const compararExperimento = () =>
-    conEstado(async () => {
-      await cargarComparacion(ejecucion.id);
-      mostrar(5);
+    conEstado(async (vigente) => {
+      await cargarComparacion(vigente);
+      if (vigente()) mostrar(5);
     });
 
   function descargarTraza(resultado) {
@@ -223,8 +254,7 @@ export function ProveedorExperimento({ children }) {
     ejecucion, comparacion, mensaje, error, ocupado, estados,
     ir, usarTexto, reiniciar, analizarTexto, guardarRespuestas, ejecutarExperimento,
     compararExperimento, descargarTraza, descargarEvidencia, cargarEjemplos,
-    responder: (clave, dato) => setRespuestas((anterior) => ({ ...anterior, [clave]: dato })),
-    avisarError: setError,
+    responder, avisarError: setError,
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
