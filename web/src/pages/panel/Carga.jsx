@@ -117,9 +117,19 @@ export default function Carga() {
             {ocupado ? "Analizando…" : "Analizar y validar"}
           </Boton>
           {analisis && !analisis.valido && (
-            <Boton className="w-full" onClick={() => ir(1)}>
-              Ver los errores detectados
-            </Boton>
+            <>
+              <Aviso tipo="error" enfocar>
+                <p>El archivo se leyó, pero su estructura no es válida:</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {analisis.errores.map((texto) => (
+                    <li key={texto}>{texto}</li>
+                  ))}
+                </ul>
+              </Aviso>
+              <Boton className="w-full" onClick={() => ir(1)}>
+                Ver el detalle en Validación
+              </Boton>
+            </>
           )}
         </div>
       </div>

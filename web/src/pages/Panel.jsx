@@ -159,7 +159,7 @@ export default function Panel() {
         {(error || mensaje) && (
           <div className="space-y-3">
             {error && (
-              <Aviso tipo="error">
+              <Aviso tipo="error" enfocar key={error}>
                 {error}
                 {reintentable && (
                   <div className="mt-4">

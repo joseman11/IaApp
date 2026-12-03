@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { valorTexto } from "../../lib/api.js";
 import Boton from "./Boton.jsx";
 import Rombo from "./Rombo.jsx";
@@ -42,11 +43,19 @@ export function Lista({ items }) {
   );
 }
 
-export function Aviso({ tipo = "info", children }) {
+/** Con `enfocar`, al aparecer se desplaza lo justo para quedar a la vista. */
+export function Aviso({ tipo = "info", enfocar = false, children }) {
+  const caja = useRef(null);
+  useEffect(() => {
+    if (enfocar) caja.current.scrollIntoView({ block: "nearest" });
+  }, [enfocar]);
+
   return (
     <div
+      ref={caja}
       role={tipo === "error" ? "alert" : "status"}
-      className={`flex gap-4 rounded-tarjeta p-e2 text-[18px] leading-snug ${
+      // El margen libra la barra fija de móvil y tableta.
+      className={`flex scroll-mt-[220px] scroll-mb-e2 gap-4 rounded-tarjeta p-e2 text-[18px] desk:scroll-mt-e2 leading-snug ${
         tipo === "error" ? "bg-naranja text-negro" : "bg-negro text-blanco"
       }`}
     >

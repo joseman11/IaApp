@@ -180,11 +180,8 @@ export function ProveedorExperimento({ children }) {
         return;
       }
       setAnalisis(datos.analisis);
-      if (!datos.analisis.valido) {
-        setMensaje("El archivo se leyó, pero contiene errores de estructura.");
-        return;
-      }
-      mostrar(1);
+      // Si la estructura es inválida, Carga muestra los errores junto al botón.
+      if (datos.analisis.valido) mostrar(1);
     });
 
   const guardarRespuestas = () =>
