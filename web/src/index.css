@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-tab: 810px;
+  --breakpoint-desk: 1200px;
+  --breakpoint-wide: 1440px;
+
+  --color-blanco: #ffffff;
+  --color-negro: #000000;
+  --color-naranja: #ff3c00;
+  --color-oscuro: #1a1a1a;
+  --color-apagado: #808080;
+  --color-sutil: #999999;
+  --color-borde: #e6e6e6;
+  /* Texto pequeño sobre blanco: #808080 y #FF3C00 no llegan a 4.5:1. */
+  --color-apagado-aa: #666666;
+  --color-naranja-aa: #c92f00;
+
+  --font-tight: "Inter Tight Variable", "Inter Tight", system-ui, sans-serif;
+  --font-display: "Inter Variable", "Inter", system-ui, sans-serif;
+
+  --spacing-e1: 10px;
+  --spacing-e2: 24px;
+  --spacing-e3: 48px;
+  --spacing-e4: 72px;
+  --spacing-e5: 96px;
+  --spacing-e6: 136px;
+  --spacing-e7: 184px;
+
+  --radius-bloque: 60px;
+  --radius-tarjeta: 24px;
+
+  --animate-giro: giro 15s linear infinite;
+  --animate-giro-lento: giro 25s linear infinite;
+
+  @keyframes giro {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-blanco);
+    color: var(--color-negro);
+    font-family: var(--font-tight);
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  /* Anillo doble: se distingue sobre blanco, negro y naranja. */
+  :focus-visible {
+    outline: 3px solid var(--color-negro);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--color-blanco);
+  }
+}
+
+/* Escala tipográfica: teléfono / tableta / escritorio. */
+@utility t-principal {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 700;
+  font-size: 48px;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  @media (width >= 810px) {
+    font-size: 54px;
+  }
+  @media (width >= 1200px) {
+    font-size: 80px;
+  }
+}
+
+@utility t-grande {
+  font-family: var(--font-tight);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1;
+  @media (width >= 810px) {
+    font-size: 60px;
+  }
+}
+
+@utility t-seccion {
+  font-family: var(--font-tight);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.1;
+  @media (width >= 810px) {
+    font-size: 28px;
+  }
+  @media (width >= 1200px) {
+    font-size: 36px;
+  }
+}
+
+@utility t-tarjeta {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  @media (width >= 810px) {
+    font-size: 28px;
+  }
+  @media (width >= 1200px) {
+    font-size: 36px;
+  }
+}
+
+@utility t-cta {
+  font-family: var(--font-tight);
+  font-weight: 700;
+  font-size: 48px;
+  line-height: 1;
+  @media (width >= 810px) {
+    font-size: 54px;
+  }
+  @media (width >= 1200px) {
+    font-size: 80px;
+  }
+}
+
+@utility t-entradilla {
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 1.05;
+  @media (width >= 810px) {
+    font-size: 42px;
+  }
+  @media (width >= 1200px) {
+    font-size: 48px;
+  }
+}
+
+@utility t-cuerpo {
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.15;
+  @media (width >= 810px) {
+    font-size: 22px;
+  }
+  @media (width >= 1200px) {
+    font-size: 24px;
+  }
+}
+
+@utility t-etiqueta {
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-giro,
+  .animate-giro-lento {
+    animation: none;
+  }
+}
