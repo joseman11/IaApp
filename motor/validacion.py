@@ -411,6 +411,7 @@ def analizar(data: Any) -> dict[str, Any]:
         "dominio": None,
         "valores_objetivo": None,
         "movimientos_declarados": None,
+        "costo_movimiento": None,
     }
     if not isinstance(data, dict):
         resultado["errores"].append("El JSON raíz debe ser un objeto; se recibió " + type(data).__name__ + ".")
@@ -426,8 +427,11 @@ def analizar(data: Any) -> dict[str, Any]:
     for clave in ("inicio", "objetivo"):
         if clave in data and data[clave] is not None:
             resultado[clave] = data[clave]
-    if "costo_movimiento" in data and not _es_numero(data["costo_movimiento"]):
-        resultado["errores"].append("costo_movimiento debe ser un número finito.")
+    if "costo_movimiento" in data:
+        if _es_numero(data["costo_movimiento"]):
+            resultado["costo_movimiento"] = data["costo_movimiento"]
+        else:
+            resultado["errores"].append("costo_movimiento debe ser un número finito.")
     resultado["valido"] = not resultado["errores"]
     return resultado
 
@@ -584,9 +588,11 @@ def construir_config(analisis: dict[str, Any], respuestas: dict[str, Any]) -> di
         for etiqueta, coord in (("Inicio", inicio), ("Objetivo", objetivo)):
             if grilla[coord[0]][coord[1]] == 1:
                 raise ValueError(f"{etiqueta}: la celda ({coord[0]},{coord[1]}) es un obstáculo.")
-        ocho = respuestas.get("movimientos", "4_dir") == "8_dir" or analisis.get("movimientos_declarados") == "8_dir"
+        # La respuesta manda sobre el archivo.
+        ocho = (respuestas.get("movimientos") or analisis.get("movimientos_declarados")) == "8_dir"
         config["movimientos"] = "8_dir" if ocho else "4_dir"
-        costo = float(respuestas.get("costo_movimiento", 1))
+        costo = respuestas.get("costo_movimiento", analisis.get("costo_movimiento"))
+        costo = 1.0 if costo is None else float(costo)
         if costo < 0:
             raise ValueError("El costo por movimiento no puede ser negativo.")
         config["costo_movimiento"] = costo

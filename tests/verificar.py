@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from motor.algoritmos import ejecutar_experimento  # noqa: E402
 from motor.comparador import comparar  # noqa: E402
 from motor.experto import derivar  # noqa: E402
+from motor.preguntas import construir_preguntas  # noqa: E402
 from motor.validacion import analizar, cargar_json, construir_config  # noqa: E402
 
 EJEMPLOS = ROOT / "examples_json"
@@ -95,6 +96,17 @@ def main() -> None:
     assert otro[0]["heuristica_admissible"] is False, otro[0]["notas"]
     assert "Admisibilidad: NO cumplida" in " ".join(otro[1]["experimento"]["condiciones_comunes"])
     assert heuristica[0]["heuristica_admissible"] is True
+
+    # En laberintos la respuesta manda sobre el archivo, y el archivo sobre los valores fijos.
+    ocho = caso("laberinto_8_direcciones.json")
+    assert construir_config(ocho, {})["movimientos"] == "8_dir"
+    assert construir_config(ocho, {"movimientos": "4_dir"})["movimientos"] == "4_dir"
+    declarado = analizar({
+        "laberinto": [[0, 0, 0], [0, 0, 0]], "inicio": [1, 0], "objetivo": [0, 2], "costo_movimiento": 3,
+    })
+    defectos = {p["key"]: p["defecto"] for p in construir_preguntas(declarado, {})}
+    assert (defectos["inicio"], defectos["objetivo"], defectos["costo_movimiento"]) == ("1,0", "0,2", 3)
+    assert construir_config(declarado, {})["costo_movimiento"] == 3
 
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 

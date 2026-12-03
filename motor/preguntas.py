@@ -34,6 +34,13 @@ def _pregunta(
     }
 
 
+def _coordenada(valor: Any, defecto: str) -> str:
+    """Celda declarada en el archivo con el formato del campo: ``fila,columna``."""
+    if isinstance(valor, (list, tuple)) and len(valor) == 2:
+        return f"{valor[0]},{valor[1]}"
+    return valor if isinstance(valor, str) and valor else defecto
+
+
 def construir_preguntas(analisis: dict[str, Any], respuestas: dict[str, Any]) -> list[dict[str, Any]]:
     """Devuelve la lista de preguntas pertinentes para el estado actual."""
     if not analisis.get("valido"):
@@ -71,6 +78,7 @@ def construir_preguntas(analisis: dict[str, Any], respuestas: dict[str, Any]) ->
     if tipo == "laberinto":
         grilla = analisis["laberinto"]
         filas, columnas = len(grilla), len(grilla[0])
+        costo_declarado = analisis.get("costo_movimiento")
         preguntas.extend(
             [
                 _pregunta(
@@ -78,7 +86,7 @@ def construir_preguntas(analisis: dict[str, Any], respuestas: dict[str, Any]) ->
                     "Celda inicial (fila,columna)",
                     "text",
                     ayuda=f"Filas 0..{filas - 1}, columnas 0..{columnas - 1}. No puede ser pared.",
-                    defecto="0,0",
+                    defecto=_coordenada(analisis.get("inicio"), "0,0"),
                     placeholder="0,0",
                 ),
                 _pregunta(
@@ -86,7 +94,7 @@ def construir_preguntas(analisis: dict[str, Any], respuestas: dict[str, Any]) ->
                     "Celda destino (fila,columna)",
                     "text",
                     ayuda="Debe ser una celda libre; puede no existir camino.",
-                    defecto=f"{filas - 1},{columnas - 1}",
+                    defecto=_coordenada(analisis.get("objetivo"), f"{filas - 1},{columnas - 1}"),
                     placeholder=f"{filas - 1},{columnas - 1}",
                 ),
                 _pregunta(
@@ -96,14 +104,14 @@ def construir_preguntas(analisis: dict[str, Any], respuestas: dict[str, Any]) ->
                     [("4 direcciones (arriba/abajo/izquierda/derecha)", "4_dir"),
                      ("8 direcciones (incluye diagonales sin cruzar paredes)", "8_dir")],
                     "Con 8 direcciones la heurística automática es octil, no Manhattan.",
-                    analisis.get("movimientos_declarados", "4_dir"),
+                    analisis.get("movimientos_declarados") or "4_dir",
                 ),
                 _pregunta(
                     "costo_movimiento",
                     "Costo por movimiento",
                     "number",
                     ayuda="Se aplica el mismo valor a cada desplazamiento permitido.",
-                    defecto=1,
+                    defecto=1 if costo_declarado is None else costo_declarado,
                 ),
             ]
         )
