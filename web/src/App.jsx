@@ -19,7 +19,7 @@ const TIPOS = {
 };
 
 async function post(ruta, cuerpo) {
-  const respuesta = await fetch(`/api${ruta}`, {
+  const respuesta = await fetch(ruta, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cuerpo),

@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from motor.algoritmos import ejecutar_experimento
-from motor.comparador import comparar
+from motor.comparador import _conclusion, _condiciones, _tabla_busqueda, comparar
 from motor.experto import derivar
 from motor.preguntas import construir_preguntas
 from motor.validacion import analizar, cargar_json, construir_config
@@ -73,6 +73,39 @@ def imagen_base64(figura: Any) -> str:
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def figura_de(resultado: Any, config: dict[str, Any]) -> Any:
+    """Figura por algoritmo; sin grafo (optimización) se dibuja sobre el paisaje."""
+    if config.get("grafo") is None and config.get("valores_objetivo") is not None:
+        return figura_paisaje(config, [resultado])
+    return figura_resultado(resultado, config)
+
+
+def comparar_sin_camino(
+    resultados: list[Any], config: dict[str, Any], experimento: dict[str, Any]
+) -> dict[str, Any]:
+    """Comparación cuando ningún algoritmo de búsqueda halló camino.
+
+    ``motor.comparador.comparar`` falla en este caso (``tabla_para_ganador`` queda
+    sin asignar). Se arma aquí la misma respuesta, sin ganadores, hasta corregirlo allí.
+    """
+    tabla = _tabla_busqueda(resultados, config)
+    criterio = experimento.get("criterio", "pasos")
+    return {
+        "tabla": tabla,
+        "condiciones": _condiciones(config, experimento),
+        "criterio": criterio,
+        "ganadores": [],
+        "mejor_valor": None,
+        "conclusion": _conclusion(tabla, criterio, config, [], None),
+        "advertencias": [
+            "Ningún algoritmo encontró camino: no se puede comparar calidad de ruta; "
+            "solo esfuerzo computacional.",
+            "Tiempo de ejecución: métrica obligatoria pero sensible a factores externos "
+            "en problemas pequeños.",
+        ],
+    }
+
+
 @app.get("/api/health")
 def salud() -> dict[str, str]:
     return {"estado": "ok"}
@@ -121,7 +154,7 @@ def ejecutar(body: EjecutarBody) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     figuras = {
-        resultado.algoritmo: imagen_base64(figura_resultado(resultado, body.config))
+        resultado.algoritmo: imagen_base64(figura_de(resultado, body.config))
         for resultado in resultados
     }
     extras: dict[str, str] = {}
@@ -150,9 +183,11 @@ def comparar_resultados(body: CompararBody) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="Ejecución no encontrada.")
     config = sesion["config"]
     plan = derivar(config)
-    resultado = comparar(
-        sesion["resultados"], config, plan["experimento"], config.get("firma")
-    )
+    resultados = sesion["resultados"]
+    if resultados and all(getattr(r, "exito", None) is False for r in resultados):
+        resultado = comparar_sin_camino(resultados, config, plan["experimento"])
+    else:
+        resultado = comparar(resultados, config, plan["experimento"], config.get("firma"))
     tabla = resultado["tabla"]
     condiciones = resultado["condiciones"]
     figura = figura_comparacion(tabla, plan["experimento"].get("criterio", ""))
