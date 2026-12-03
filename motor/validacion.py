@@ -288,11 +288,16 @@ def _analizar_grafo(data: dict[str, Any], resultado: dict[str, Any]) -> None:
     _validar_heuristica(data, grafo, resultado)
 
 
+def _hay_costos_negativos(grafo: dict[str, list[tuple[str, float]]]) -> bool:
+    """Con costos negativos Dijkstra no es válido, y con un ciclo negativo no termina."""
+    return any(costo < 0 for aristas in grafo.values() for _, costo in aristas)
+
+
 def _verificar_heuristica(
     grafo: dict[str, list[tuple[str, float]]], h: dict[str, float], objetivo: str
 ) -> tuple[bool | None, bool | None]:
     """Admisibilidad y consistencia de ``h`` hacia ``objetivo``; ``None`` si no se puede comprobar."""
-    if any(costo < 0 for aristas in grafo.values() for _, costo in aristas):
+    if _hay_costos_negativos(grafo):
         return None, None
     distancias = _distancias_hacia(grafo, objetivo)
     admisible = all(h[n] <= distancias.get(n, math.inf) + 1e-9 for n in grafo)
@@ -339,6 +344,9 @@ def _validar_heuristica(
             resultado["advertencias"].append(
                 f"h({objetivo}) debería ser 0 para el destino declarado; se informa {limpia[objetivo]}."
             )
+        if _hay_costos_negativos(grafo):
+            resultado["hechos"].append("No es posible verificar la admisibilidad: hay costos negativos.")
+            return
         distancias = _distancias_hacia(grafo, objetivo)
         if all(math.isfinite(distancias.get(n, math.inf)) for n in grafo):
             admisible = all(limpia[n] <= distancias.get(n, math.inf) + 1e-9 for n in grafo)

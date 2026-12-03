@@ -148,6 +148,16 @@ def main() -> None:
     except ValueError:
         pass
 
+    # Un ciclo de costo negativo no cuelga ni el análisis ni la comparación.
+    ciclo = {
+        "grafo": {"A": {"B": -2}, "B": {"A": -1, "C": 1}, "C": {}},
+        "heuristica": {"A": 1, "B": 1, "C": 0}, "objetivo": "C",
+    }
+    config = construir_config(analizar(ciclo), {"meta": "costo_minimo"})
+    plan = derivar(config)["experimento"]
+    assert not {"A*", "UCS"} & set(plan["algoritmos"]), plan["algoritmos"]
+    assert comparar(ejecutar_experimento(plan["algoritmos"], config), config, plan)["conclusion"]
+
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 
 

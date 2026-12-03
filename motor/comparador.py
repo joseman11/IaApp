@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 
-from .validacion import _distancias_hacia
+from .validacion import _distancias_hacia, _hay_costos_negativos
 
 TOLERANCIA = 1e-9
 
@@ -14,7 +14,7 @@ TOLERANCIA = 1e-9
 def _distancia_optima(config: dict[str, Any]) -> float | None:
     grafo = config.get("grafo")
     objetivo = config.get("objetivo")
-    if not grafo or objetivo not in grafo:
+    if not grafo or objetivo not in grafo or _hay_costos_negativos(grafo):
         return None
     distancias = _distancias_hacia(grafo, objetivo)
     valor = distancias.get(config.get("inicio"), None)
