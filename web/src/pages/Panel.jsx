@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { Aviso } from "../components/ui/Bloques.jsx";
+import Boton from "../components/ui/Boton.jsx";
 import Rombo from "../components/ui/Rombo.jsx";
 import { MODULOS, TIPOS } from "../config/modulos.js";
 import { RESORTES } from "../config/theme.js";
@@ -136,7 +137,7 @@ function Encabezado({ paso }) {
 }
 
 export default function Panel() {
-  const { paso, error, mensaje } = useExperimento();
+  const { paso, error, mensaje, reintentable, ir } = useExperimento();
   const reducido = useReducedMotion();
   const Vista = VISTAS[paso];
 
@@ -157,7 +158,18 @@ export default function Panel() {
         <Encabezado paso={paso} />
         {(error || mensaje) && (
           <div className="space-y-3">
-            {error && <Aviso tipo="error">{error}</Aviso>}
+            {error && (
+              <Aviso tipo="error">
+                {error}
+                {reintentable && (
+                  <div className="mt-4">
+                    <Boton variante="claro" onClick={() => ir(paso)}>
+                      Reintentar
+                    </Boton>
+                  </div>
+                )}
+              </Aviso>
+            )}
             {mensaje && <Aviso>{mensaje}</Aviso>}
           </div>
         )}

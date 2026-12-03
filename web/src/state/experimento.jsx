@@ -34,6 +34,7 @@ const claves = (lista) =>
 export function ProveedorExperimento({ children }) {
   const [paso, setPaso] = useState(0);
   const [ejemplos, setEjemplos] = useState([]);
+  const [estadoEjemplos, setEstadoEjemplos] = useState("cargando");
   const [nombreArchivo, setNombreArchivo] = useState(null);
   const [texto, setTexto] = useState("");
   const [analisis, setAnalisis] = useState(null);
@@ -45,12 +46,18 @@ export function ProveedorExperimento({ children }) {
   const [comparacion, setComparacion] = useState(null);
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+  const [reintentable, setReintentable] = useState(false);
+  const [pendientes, setPendientes] = useState(0);
+  const ocupado = pendientes > 0;
 
-  function cargarEjemplos() {
-    return obtenerEjemplos()
-      .then(setEjemplos)
-      .catch(() => setError("No se pudo cargar el catálogo de ejemplos."));
+  async function cargarEjemplos() {
+    setEstadoEjemplos("cargando");
+    try {
+      setEjemplos(await obtenerEjemplos());
+      setEstadoEjemplos("listo");
+    } catch {
+      setEstadoEjemplos("error");
+    }
   }
 
   useEffect(() => {
@@ -59,22 +66,32 @@ export function ProveedorExperimento({ children }) {
 
   // Cambia cuando cambian los datos de entrada: lo que se pidió antes ya no vale.
   const version = useRef(0);
+  const enCurso = useRef(new Set());
 
   /**
    * Ejecuta una operación mostrando carga y error. Le pasa `vigente()`, que es falso
-   * si el archivo o las respuestas cambiaron mientras la API contestaba.
+   * si el archivo o las respuestas cambiaron mientras la API contestaba. Si la misma
+   * operación ya está en curso, no la repite.
    */
-  async function conEstado(operacion) {
+  async function conEstado(nombre, operacion, { reintentar = false } = {}) {
     const inicial = version.current;
     const vigente = () => version.current === inicial;
-    setOcupado(true);
+    const clave = `${inicial}:${nombre}`;
+    if (enCurso.current.has(clave)) return;
+    enCurso.current.add(clave);
+    setPendientes((n) => n + 1);
     setError("");
+    setReintentable(false);
     try {
       await operacion(vigente);
     } catch (exc) {
-      if (vigente()) setError(exc.message);
+      if (vigente()) {
+        setError(exc.message);
+        setReintentable(reintentar);
+      }
     } finally {
-      setOcupado(false);
+      enCurso.current.delete(clave);
+      setPendientes((n) => n - 1);
     }
   }
 
@@ -122,9 +139,12 @@ export function ProveedorExperimento({ children }) {
   /** Navega a un módulo y pide lo que le falte. */
   function ir(destino) {
     mostrar(destino);
-    if (destino === 2 && analisis?.valido) conEstado(cargarPreguntas);
-    if (destino === 3 && config && !plan) conEstado((vigente) => cargarPlan(vigente, config));
-    if (destino === 5 && ejecucion && !comparacion) conEstado(cargarComparacion);
+    if (destino === 2 && analisis?.valido) {
+      // Sin preguntas previas, la propia vista vacía ofrece reintentar.
+      conEstado("preguntas", cargarPreguntas, { reintentar: preguntas.length > 0 });
+    }
+    if (destino === 3 && config && !plan) conEstado("plan", (vigente) => cargarPlan(vigente, config));
+    if (destino === 5 && ejecucion && !comparacion) conEstado("comparacion", cargarComparacion);
   }
 
   function limpiarResultados() {
@@ -150,7 +170,7 @@ export function ProveedorExperimento({ children }) {
   }
 
   const analizarTexto = () =>
-    conEstado(async (vigente) => {
+    conEstado("analisis", async (vigente) => {
       const datos = await post("/api/analyze", { texto });
       if (!vigente()) return;
       // Analizar de nuevo borra las respuestas, y con ellas lo que dependía de ellas.
@@ -168,7 +188,7 @@ export function ProveedorExperimento({ children }) {
     });
 
   const guardarRespuestas = () =>
-    conEstado(async (vigente) => {
+    conEstado("guardar", async (vigente) => {
       // Cualquier cambio anula la configuración: si sigue ahí, no hay nada que recalcular.
       if (config && plan) {
         mostrar(3);
@@ -194,7 +214,7 @@ export function ProveedorExperimento({ children }) {
     });
 
   const ejecutarExperimento = () =>
-    conEstado(async (vigente) => {
+    conEstado("ejecucion", async (vigente) => {
       const datos = await post("/api/ejecutar", {
         config,
         algoritmos: plan.experimento.algoritmos,
@@ -206,7 +226,7 @@ export function ProveedorExperimento({ children }) {
     });
 
   const compararExperimento = () =>
-    conEstado(async (vigente) => {
+    conEstado("comparacion", async (vigente) => {
       await cargarComparacion(vigente);
       if (vigente()) mostrar(5);
     });
@@ -250,7 +270,7 @@ export function ProveedorExperimento({ children }) {
   ];
 
   const valor = {
-    paso, ejemplos, nombreArchivo, texto, analisis, respuestas, preguntas, config, plan,
+    paso, ejemplos, estadoEjemplos, reintentable, nombreArchivo, texto, analisis, respuestas, preguntas, config, plan,
     ejecucion, comparacion, mensaje, error, ocupado, estados,
     ir, usarTexto, reiniciar, analizarTexto, guardarRespuestas, ejecutarExperimento,
     compararExperimento, descargarTraza, descargarEvidencia, cargarEjemplos,

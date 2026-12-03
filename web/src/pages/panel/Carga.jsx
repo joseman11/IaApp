@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cargando, Tarjeta } from "../../components/ui/Bloques.jsx";
+import { Aviso, Cargando, Tarjeta } from "../../components/ui/Bloques.jsx";
 import Boton from "../../components/ui/Boton.jsx";
 import { GRUPOS_EJEMPLOS } from "../../config/modulos.js";
 import { useExperimento } from "../../state/experimento.jsx";
@@ -52,7 +52,7 @@ function ZonaArchivo() {
 }
 
 export default function Carga() {
-  const { ejemplos, nombreArchivo, texto, usarTexto, analizarTexto, analisis, ir, ocupado, error, cargarEjemplos } =
+  const { ejemplos, nombreArchivo, texto, usarTexto, analizarTexto, analisis, ir, ocupado, estadoEjemplos, cargarEjemplos } =
     useExperimento();
   const grupos = GRUPOS_EJEMPLOS.map((grupo) => ({
     ...grupo,
@@ -67,12 +67,13 @@ export default function Carga() {
         <div className="min-w-0 space-y-e2">
           <ZonaArchivo />
           <Tarjeta titulo="Casos preparados">
-            {ejemplos.length === 0 &&
-              (error ? (
+            {estadoEjemplos === "cargando" && <Cargando>Cargando ejemplos…</Cargando>}
+            {estadoEjemplos === "error" && (
+              <div className="space-y-3">
+                <Aviso tipo="error">No se pudo cargar el catálogo de ejemplos. Comprueba que la API esté en marcha.</Aviso>
                 <Boton onClick={cargarEjemplos}>Reintentar</Boton>
-              ) : (
-                <Cargando>Cargando ejemplos…</Cargando>
-              ))}
+              </div>
+            )}
             <div className="space-y-e2">
               {grupos
                 .filter((grupo) => grupo.casos.length > 0)
