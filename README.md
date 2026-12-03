@@ -30,6 +30,32 @@ por ejemplo `C:\Python313\python.exe -m uvicorn api:app --host 127.0.0.1 --port 
 Para generar el sitio estático: `cd web && npm run build` (resultado en `web/dist/`). Se prueba con
 `npm run preview`. Al publicarlo, el servidor debe responder `index.html` en `/panel` y reenviar `/api`.
 
+## Despliegue
+
+La imagen compila la web y la sirve junto con la API: un solo proceso y un solo puerto.
+
+```bash
+docker build -t iaapp .
+docker run -p 8000:8000 iaapp     # http://localhost:8000
+```
+
+Sirve en cualquier plataforma que ejecute un `Dockerfile` (Render, Railway, Fly.io, un VPS…):
+respeta la variable `PORT` y la ruta de comprobación de estado es `/api/health`.
+
+- **Una sola instancia y un solo worker.** Las ejecuciones recientes viven en memoria; con varias,
+  «Comparar» puede no encontrar la suya. Al reiniciar se pierden y basta con volver a ejecutar.
+- **Sin cuentas ni claves:** cualquiera con la dirección puede usarla.
+
+| Variable | Por defecto | Qué limita |
+|---|---|---|
+| `PORT` | `8000` | Puerto de escucha |
+| `IAAPP_MAX_BYTES` | `1000000` | Tamaño de cada solicitud |
+| `IAAPP_MAX_ELEMENTOS` | `1000` | Nodos más conexiones, celdas o candidatos por problema |
+| `IAAPP_MAX_SESIONES` | `100` | Ejecuciones que se conservan para comparar |
+
+Sin Docker: `cd web && npm ci && npm run build`, y después
+`python -m uvicorn api:app --host 0.0.0.0 --port 8000`.
+
 ## Estructura
 
 ```

@@ -102,7 +102,7 @@ function Lateral() {
           Reiniciar proceso
         </button>
         <p className="mt-3 hidden text-[14px] leading-snug text-sutil desk:block">
-          Los datos se procesan en el servidor local; no se envían a servicios externos.
+          Los datos se procesan en el servidor de IaApp; no se envían a otros servicios.
         </p>
       </div>
     </header>

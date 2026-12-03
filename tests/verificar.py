@@ -168,7 +168,7 @@ def main() -> None:
     # Hill Climbing sobre un grafo también tiene figura.
     plt.close(figura_resultado(local[2][0], local[0]))
 
-    print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
+    print("OK: verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 
 
 if __name__ == "__main__":
