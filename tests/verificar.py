@@ -1,0 +1,97 @@
+"""Verificación rápida de los casos de aceptación sin depender de Streamlit."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from motor.algoritmos import ejecutar_experimento  # noqa: E402
+from motor.comparador import comparar  # noqa: E402
+from motor.experto import derivar  # noqa: E402
+from motor.validacion import analizar, cargar_json, construir_config  # noqa: E402
+
+EJEMPLOS = ROOT / "examples_json"
+
+
+def caso(nombre: str) -> dict:
+    datos, error = cargar_json((EJEMPLOS / nombre).read_text(encoding="utf-8"))
+    assert error is None, (nombre, error)
+    return analizar(datos)
+
+
+def verificar(nombre: str, meta: str, **respuestas) -> tuple[dict, dict, list]:
+    analisis = caso(nombre)
+    assert analisis["valido"], (nombre, analisis["errores"])
+    config = construir_config(analisis, {"meta": meta, **respuestas})
+    plan = derivar(config)
+    resultados = ejecutar_experimento(plan["experimento"]["algoritmos"], config)
+    return config, plan, resultados
+
+
+def main() -> None:
+    simple = verificar(
+        "grafo_sin_costos_no_dirigido.json", "pocos_pasos", inicio="A", objetivo="D"
+    )
+    bfs, dfs = simple[2]
+    assert bfs.exito and bfs.pasos == 2, bfs
+    assert dfs.exito, dfs
+    assert simple[1]["experimento"]["algoritmos"] == ["BFS", "DFS"]
+
+    ponderado = verificar(
+        "grafo_ponderado_no_dirigido.json", "costo_minimo", inicio="A", objetivo="D"
+    )
+    nombres = [r.algoritmo for r in ponderado[2]]
+    assert nombres == ["UCS", "BFS", "DFS"], nombres
+    assert ponderado[2][0].costo == 5, ponderado[2][0]
+
+    heuristica = verificar("grafo_con_heuristica.json", "costo_minimo")
+    assert [r.algoritmo for r in heuristica[2]] == ["A*", "UCS", "Greedy"]
+    assert heuristica[2][0].costo == 9, heuristica[2][0]
+    assert heuristica[2][2].costo > 9, heuristica[2][2]
+
+    laberinto = verificar("laberinto_con_salida.json", "pocos_pasos")
+    assert laberinto[2][0].exito, laberinto[2][0]
+    sin_salida = verificar("laberinto_sin_salida.json", "pocos_pasos")
+    assert all(not r.exito for r in sin_salida[2]), [r.terminacion for r in sin_salida[2]]
+
+    heuristico = verificar("laberinto_con_salida.json", "evaluar_heuristicas")
+    assert [r.algoritmo for r in heuristico[2]] == ["Greedy", "A*", "UCS"]
+    assert heuristico[2][1].costo >= heuristico[2][2].costo
+
+    local = verificar(
+        "grafo_ponderado_no_dirigido.json", "optimizar_local",
+        inicio_hc="A", sentido="max", permitir_laterales=True, max_iter=20, reinicios=2, semilla=7,
+    )
+    assert local[1]["experimento"]["algoritmos"] == ["Hill Climbing"]
+    assert local[2][0].evaluaciones > 0 and local[2][0].traza
+
+    evolutivo = verificar(
+        "optimizacion_landscape.json", "optimizar_poblacional",
+        sentido="max", poblacion=10, generaciones=25, mutacion=0.2, elitismo=1, semilla=42,
+    )
+    assert [r.algoritmo for r in evolutivo[2]] == ["Genético", "Hill Climbing"]
+    assert evolutivo[2][0].mejor_valor == 12, evolutivo[2][0]
+    assert evolutivo[2][0].traza[0]["Generación"] == 1
+
+    arbol = verificar("arbol_dirigido.json", "optimizar_local", sentido="min", reinicios=1)
+    assert arbol[0]["dirigido"] is True and arbol[2][0].traza
+
+    for nombre in ("caso_invalido.json", "caso_json_malformado.json"):
+        analisis = caso(nombre)
+        assert not analisis["valido"] and analisis["errores"], (nombre, analisis)
+    _, error = cargar_json((EJEMPLOS / "caso_json_sintaxis.json").read_text(encoding="utf-8"))
+    assert error is not None and "JSON mal formado" in error
+
+    comparacion = comparar(evolutivo[2], evolutivo[0], evolutivo[1]["experimento"], evolutivo[0]["firma"])
+    assert not comparacion["tabla"].empty
+    assert "Criterio prioritario →" in comparacion["conclusion"]
+
+    print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,325 @@
+"""Figuras de rutas, expansiones, convergencia y comparación."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.patches import Rectangle
+
+TINTA = "#0a0a0a"
+GRIS = "#666666"
+CLARO = "#dcdcdc"
+PAPEL = "#f3f3f3"
+FUENTE = "monospace"
+
+
+def _figura(tamano: tuple[float, float]) -> tuple[plt.Figure, plt.Axes]:
+    fig, ax = plt.subplots(figsize=tamano)
+    fig.patch.set_facecolor(PAPEL)
+    ax.set_facecolor("#ffffff")
+    return fig, ax
+
+
+def _eje(ax: plt.Axes, titulo: str, xlabel: str = "", ylabel: str = "") -> None:
+    ax.set_axisbelow(True)
+    ax.grid(True, color=CLARO, linewidth=0.8, linestyle="--", zorder=0)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(TINTA)
+    ax.spines["bottom"].set_color(TINTA)
+    ax.tick_params(axis="both", colors=GRIS, labelsize=8, length=3)
+    ax.set_title(titulo, loc="left", fontsize=9, fontfamily=FUENTE,
+                 fontweight="bold", color=TINTA, pad=10)
+    if xlabel:
+        ax.set_xlabel(xlabel, fontsize=8, color=GRIS, labelpad=6)
+    if ylabel:
+        ax.set_ylabel(ylabel, fontsize=8, color=GRIS, labelpad=6)
+
+
+def _color_nodo(nodo: str, inicio: str, objetivo: str,
+                camino: list[str], expandidos: list[str]) -> tuple[str, str, str]:
+    if nodo == inicio:
+        return TINTA, "#ffffff", "s"
+    if nodo == objetivo:
+        return "#ffffff", TINTA, "D"
+    if nodo in camino:
+        return "#3d3d3d", "#ffffff", "o"
+    if nodo in expandidos:
+        return CLARO, TINTA, "o"
+    return "#ffffff", TINTA, "o"
+
+
+def _orden_expansion(expandidos: list[str]) -> dict[str, int]:
+    return {n: i + 1 for i, n in enumerate(expandidos)}
+
+
+def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
+    grafo = config["grafo"]
+    nodos = sorted(grafo)
+    total = max(len(nodos), 1)
+    pos = {
+        nodo: (math.cos(2 * math.pi * i / total), math.sin(2 * math.pi * i / total))
+        for i, nodo in enumerate(nodos)
+    }
+    fig, ax = _figura((8.4, 6.2))
+    camino = resultado.camino or []
+    expandidos = resultado.expandidos or []
+    orden = _orden_expansion(expandidos)
+    dibujadas: set[tuple[str, str]] = set()
+
+    for u, aristas in grafo.items():
+        for v, costo in aristas:
+            if not config.get("dirigido", True):
+                clave = tuple(sorted((u, v)))
+                if clave in dibujadas:
+                    continue
+                dibujadas.add(clave)
+            en_ruta = any(camino[i] == u and camino[i + 1] == v for i in range(len(camino) - 1))
+            color = TINTA if en_ruta else "#b0b0b0"
+            grosor = 3.0 if en_ruta else 1.1
+            if config.get("dirigido", True):
+                ax.annotate(
+                    "",
+                    xy=pos[v],
+                    xytext=pos[u],
+                    arrowprops=dict(
+                        arrowstyle="-|>", color=color, lw=grosor, mutation_scale=12,
+                        shrinkA=15, shrinkB=15, connectionstyle="arc3,rad=0.07",
+                    ),
+                    zorder=1,
+                )
+            else:
+                ax.plot([pos[u][0], pos[v][0]], [pos[u][1], pos[v][1]],
+                        color=color, lw=grosor, zorder=1)
+            if len(nodos) <= 14:
+                xm = (pos[u][0] + pos[v][0]) / 2
+                ym = (pos[u][1] + pos[v][1]) / 2
+                ax.text(
+                    xm, ym, f"{costo:g}", ha="center", va="center", fontsize=6.5,
+                    color=GRIS, fontfamily=FUENTE, zorder=2,
+                    bbox=dict(facecolor=PAPEL, edgecolor="none", pad=0.8),
+                )
+
+    for nodo, (x, y) in pos.items():
+        relleno, texto, marcador = _color_nodo(
+            nodo, config["inicio"], config["objetivo"], camino, expandidos
+        )
+        ax.scatter(
+            x, y, s=540, marker=marcador, facecolor=relleno, edgecolor=TINTA,
+            linewidths=1.6, zorder=3,
+        )
+        ax.text(
+            x, y, nodo, ha="center", va="center", fontsize=8.5, fontfamily=FUENTE,
+            fontweight="bold", color=texto, zorder=4,
+        )
+        if nodo in orden:
+            ax.text(
+                x, y - 0.21, f"{orden[nodo]:02d}", ha="center", va="top",
+                fontsize=6.5, fontfamily=FUENTE, color=TINTA, zorder=4,
+                bbox=dict(facecolor="#ffffff", edgecolor="none", pad=0.4),
+            )
+
+    ax.set_title(
+        f"{resultado.algoritmo.upper()} · RUTA Y ORDEN DE EXPANSIÓN",
+        loc="left", fontsize=9, fontfamily=FUENTE, fontweight="bold", color=TINTA, pad=12,
+    )
+    ax.set_xlim(-1.32, 1.32)
+    ax.set_ylim(-1.45, 1.28)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    fig.text(
+        0.5, 0.02,
+        "■ INICIO    ◆ META    ● RUTA    ● EXPANDIDO    ○ SIN VISITAR",
+        ha="center", fontsize=7, fontfamily=FUENTE, color=GRIS,
+    )
+    fig.subplots_adjust(bottom=0.12, top=0.9)
+    return fig
+
+
+def figura_laberinto(resultado: Any, config: dict[str, Any]) -> plt.Figure:
+    grilla = np.array(config["laberinto"], dtype=int)
+    filas, columnas = grilla.shape
+    imagen = np.ones((filas, columnas, 3), dtype=float)
+    imagen[grilla == 1] = (0.08, 0.08, 0.08)
+    imagen[grilla == 0] = (1.0, 1.0, 1.0)
+    expandidos = resultado.expandidos or []
+    camino = resultado.camino or []
+    orden = _orden_expansion(expandidos)
+
+    for nodo in expandidos:
+        f, c = (int(x) for x in nodo.split(","))
+        imagen[f, c] = (0.84, 0.84, 0.84)
+    for nodo in camino:
+        f, c = (int(x) for x in nodo.split(","))
+        imagen[f, c] = (0.34, 0.34, 0.34)
+
+    fig, ax = _figura((7.4, 6.2))
+    ax.imshow(imagen, interpolation="nearest", zorder=1)
+    ax.set_xticks(range(columnas))
+    ax.set_yticks(range(filas))
+    ax.set_xticklabels([])
+    ax.set_yticklabels([])
+    ax.grid(color=TINTA, linewidth=0.6, alpha=0.22, zorder=2)
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_color(TINTA)
+        spine.set_linewidth(1.2)
+
+    for nodo, numero in orden.items():
+        f, c = (int(x) for x in nodo.split(","))
+        sobre_ruta = nodo in camino
+        ax.text(
+            c, f, str(numero), ha="center", va="center", fontsize=6.8,
+            fontfamily=FUENTE, fontweight="bold",
+            color="#ffffff" if sobre_ruta else TINTA, zorder=3,
+        )
+
+    for etiqueta, nodo, relleno, color_texto, borde in (
+        ("IN", config["inicio"], (0.08, 0.08, 0.08), "#ffffff", "#ffffff"),
+        ("META", config["objetivo"], (1.0, 1.0, 1.0), TINTA, TINTA),
+    ):
+        f, c = (int(x) for x in nodo.split(","))
+        ax.add_patch(
+            Rectangle(
+                (c - 0.44, f - 0.44), 0.88, 0.88, fill=False,
+                edgecolor=borde, linewidth=2.2, zorder=4,
+            )
+        )
+        ax.text(
+            c, f, etiqueta, ha="center", va="center", fontsize=6.5,
+            fontfamily=FUENTE, fontweight="bold", color=color_texto, zorder=5,
+            bbox=dict(facecolor=relleno, edgecolor="none", pad=0.6),
+        )
+
+    ax.set_title(
+        f"{resultado.algoritmo.upper()} · EXPANSIÓN SOBRE LABERINTO",
+        loc="left", fontsize=9, fontfamily=FUENTE, fontweight="bold", color=TINTA, pad=12,
+    )
+    fig.text(
+        0.5, 0.02,
+        "■ MURO    □ LIBRE    ▧ EXPANDIDA    ■ RUTA    □ INICIO/META",
+        ha="center", fontsize=7, fontfamily=FUENTE, color=GRIS,
+    )
+    fig.subplots_adjust(bottom=0.12, top=0.9)
+    return fig
+
+
+def figura_resultado(resultado: Any, config: dict[str, Any]) -> plt.Figure:
+    if config.get("laberinto") is not None and config["kind"] == "laberinto":
+        return figura_laberinto(resultado, config)
+    return figura_grafo(resultado, config)
+
+
+def figura_paisaje(config: dict[str, Any], resultados: list[Any]) -> plt.Figure:
+    valores = config["valores_objetivo"]
+    dominio = config["dominio"]
+    ejes = [dominio["min"] + i * dominio["paso"] for i in range(len(valores))]
+    fig, ax = _figura((8.4, 4.4))
+    _eje(
+        ax,
+        "PAISAJE DISCRETO · MEJORES SOLUCIONES",
+        "Valor del dominio (codificación de la solución)",
+        "Función objetivo",
+    )
+    ax.plot(ejes, valores, color=TINTA, lw=2.0, marker="s", markersize=4,
+            markevery=max(1, len(ejes) // 18), label="f(x)", zorder=3)
+    estilos = ["--", ":", "-.", (0, (3, 2, 1, 2))]
+    tonos = [TINTA, "#5c5c5c", "#8c8c8c", "#b0b0b0"]
+    marcas = ["D", "s", "^", "o"]
+    for i, resultado in enumerate(resultados):
+        x = float(resultado.mejor_estado)
+        y = float(np.interp(x, ejes, valores))
+        ax.axvline(x, linestyle=estilos[i % len(estilos)], linewidth=1.4,
+                   color=tonos[i % len(tonos)], zorder=1)
+        ax.plot(
+            x, y, marker=marcas[i % len(marcas)], markersize=7,
+            markerfacecolor=tonos[i % len(tonos)], markeredgecolor=TINTA,
+            markeredgewidth=1.0, linestyle="none",
+            label=f"{resultado.algoritmo}: {x:g}", zorder=4,
+        )
+    ax.legend(fontsize=7, frameon=False, loc="best", prop={"family": FUENTE})
+    fig.tight_layout()
+    return fig
+
+
+def figura_convergencia(resultados: list[Any]) -> plt.Figure:
+    fig, ax = _figura((8.4, 4.4))
+    _eje(
+        ax,
+        "CONVERGENCIA · MEJOR VALOR ACUMULADO",
+        "Paso / generación",
+        "Mejor valor objetivo",
+    )
+    estilos = ["-", "--", ":", "-."]
+    marcas = ["o", "s", "^", "D"]
+    tonos = [TINTA, "#5c5c5c", "#8c8c8c", "#b0b0b0"]
+    for i, resultado in enumerate(resultados):
+        serie = getattr(resultado, "convergencia", [])
+        if not serie:
+            continue
+        paso = max(1, len(serie) // 14)
+        ax.plot(
+            range(1, len(serie) + 1), serie,
+            color=tonos[i % len(tonos)],
+            linestyle=estilos[i % len(estilos)],
+            marker=marcas[i % len(marcas)], markersize=3.5, markevery=paso,
+            linewidth=1.7, label=resultado.algoritmo, zorder=3,
+        )
+    ax.legend(fontsize=7, frameon=False, loc="best", prop={"family": FUENTE})
+    fig.tight_layout()
+    return fig
+
+
+def figura_comparacion(tabla: pd.DataFrame, criterio: str) -> plt.Figure | None:
+    mapeo = {
+        "expandidos": "Nodos expandidos",
+        "pasos": "Pasos",
+        "costo": "Costo total",
+        "fitness": "Mejor valor objetivo",
+    }
+    columna = mapeo.get(criterio, "Nodos expandidos")
+    if columna not in tabla.columns:
+        return None
+    datos = tabla.dropna(subset=[columna])
+    if datos.empty:
+        return None
+
+    fig, ejes = plt.subplots(1, 2, figsize=(10.4, 4.4))
+    fig.patch.set_facecolor(PAPEL)
+    titulos = [
+        f"CRITERIO · {columna.upper()}",
+        "TIEMPO (MS) · INTERPRETAR CON CAUTELA",
+    ]
+    columnas = [columna, "Tiempo (ms)" if "Tiempo (ms)" in tabla.columns else None]
+    for indice, (ax, titulo, nombre_columna) in enumerate(zip(ejes, titulos, columnas)):
+        ax.set_facecolor("#ffffff")
+        if nombre_columna is None:
+            ax.axis("off")
+            continue
+        valores = datos[nombre_columna].astype(float)
+        barras = ax.bar(
+            datos["Algoritmo"], valores,
+            color=TINTA if indice == 0 else "#7a7a7a",
+            edgecolor=TINTA, linewidth=0.8, width=0.62, zorder=3,
+        )
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color=CLARO, linewidth=0.8, linestyle="--", zorder=0)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_color(TINTA)
+        ax.spines["bottom"].set_color(TINTA)
+        ax.tick_params(axis="both", colors=GRIS, labelsize=8, length=3)
+        ax.set_title(titulo, loc="left", fontsize=9, fontfamily=FUENTE,
+                     fontweight="bold", color=TINTA, pad=10)
+        for barra in barras:
+            ax.text(
+                barra.get_x() + barra.get_width() / 2, barra.get_height(),
+                f"{barra.get_height():g}", ha="center", va="bottom",
+                fontsize=7, fontfamily=FUENTE, color=TINTA,
+            )
+    fig.tight_layout()
+    return fig

@@ -1,0 +1,14 @@
+{
+  "tipo": "arbol",
+  "dirigido": true,
+  "grafo": {
+    "R": {"A": 2, "B": 5},
+    "A": {"C": 1, "D": 3},
+    "B": {"E": 4},
+    "C": {},
+    "D": {},
+    "E": {}
+  },
+  "inicio": "R",
+  "objetivo": "E"
+}
