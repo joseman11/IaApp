@@ -133,7 +133,8 @@ def ejecutar(body: EjecutarBody) -> dict[str, Any]:
     }
     extras: dict[str, str] = {}
     if any(hasattr(resultado, "mejor_valor") for resultado in resultados):
-        extras["paisaje"] = imagen_base64(figura_paisaje(body.config, resultados))
+        if body.config.get("valores_objetivo") is not None:
+            extras["paisaje"] = imagen_base64(figura_paisaje(body.config, resultados))
         extras["convergencia"] = imagen_base64(figura_convergencia(resultados))
     identificador = uuid4().hex
     SESIONES[identificador] = {

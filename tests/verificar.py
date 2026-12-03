@@ -9,11 +9,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt  # noqa: E402
+
 from motor.algoritmos import ejecutar_experimento  # noqa: E402
 from motor.comparador import comparar  # noqa: E402
 from motor.experto import derivar  # noqa: E402
 from motor.preguntas import construir_preguntas  # noqa: E402
 from motor.validacion import analizar, cargar_json, construir_config  # noqa: E402
+from motor.visualizacion import figura_resultado  # noqa: E402
 
 EJEMPLOS = ROOT / "examples_json"
 
@@ -157,6 +164,9 @@ def main() -> None:
     plan = derivar(config)["experimento"]
     assert not {"A*", "UCS"} & set(plan["algoritmos"]), plan["algoritmos"]
     assert comparar(ejecutar_experimento(plan["algoritmos"], config), config, plan)["conclusion"]
+
+    # Hill Climbing sobre un grafo también tiene figura.
+    plt.close(figura_resultado(local[2][0], local[0]))
 
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 

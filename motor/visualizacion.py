@@ -70,8 +70,16 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
         for i, nodo in enumerate(nodos)
     }
     fig, ax = _figura((8.4, 6.2))
-    camino = resultado.camino or []
-    expandidos = resultado.expandidos or []
+    local = hasattr(resultado, "mejor_valor")
+    if local:
+        # Hill Climbing no busca una ruta: se marcan los estados visitados y el mejor.
+        camino = [str(resultado.mejor_estado)]
+        expandidos = list(dict.fromkeys(str(fila["Estado"]) for fila in resultado.traza))
+        inicio, objetivo = expandidos[0] if expandidos else "", ""
+    else:
+        camino = resultado.camino or []
+        expandidos = resultado.expandidos or []
+        inicio, objetivo = config["inicio"], config["objetivo"]
     orden = _orden_expansion(expandidos)
     dibujadas: set[tuple[str, str]] = set()
 
@@ -110,7 +118,7 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
 
     for nodo, (x, y) in pos.items():
         relleno, texto, marcador = _color_nodo(
-            nodo, config["inicio"], config["objetivo"], camino, expandidos
+            nodo, inicio, objetivo, camino, expandidos
         )
         ax.scatter(
             x, y, s=680, marker=marcador, facecolor=relleno, edgecolor=TINTA,
@@ -128,7 +136,8 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
             )
 
     ax.set_title(
-        f"{resultado.algoritmo.upper()} · RUTA Y ORDEN DE EXPANSIÓN",
+        f"{resultado.algoritmo.upper()} · "
+        + (f"ESTADOS VISITADOS · MEJOR: {camino[0]}" if local else "RUTA Y ORDEN DE EXPANSIÓN"),
         loc="left", fontsize=12, fontfamily=FUENTE, fontweight="bold", color=TINTA, pad=12,
     )
     ax.set_xlim(-1.32, 1.32)
@@ -137,7 +146,8 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
     ax.axis("off")
     fig.text(
         0.5, 0.02,
-        "■ INICIO    ◆ META    ● RUTA    ● EXPANDIDO    ○ SIN VISITAR",
+        "■ INICIO    ● MEJOR ESTADO    ● VISITADO    ○ SIN VISITAR" if local
+        else "■ INICIO    ◆ META    ● RUTA    ● EXPANDIDO    ○ SIN VISITAR",
         ha="center", fontsize=9, fontfamily=FUENTE, color=GRIS,
     )
     fig.subplots_adjust(bottom=0.12, top=0.9)

@@ -60,9 +60,10 @@ export default function Trazas() {
             base64={ejecucion.figuras[resultado.algoritmo]}
             alt={`Evidencia de ${resultado.algoritmo}`}
           />
-          {optimizacion && paisaje && (
-            <div className="grid gap-e2 wide:grid-cols-2">
-              <Figura base64={paisaje} alt="Paisaje discreto" />
+          {optimizacion && convergencia && (
+            // En un grafo no hay paisaje que dibujar, solo convergencia.
+            <div className={`grid gap-e2 ${paisaje ? "wide:grid-cols-2" : ""}`}>
+              {paisaje && <Figura base64={paisaje} alt="Paisaje discreto" />}
               <Figura base64={convergencia} alt="Convergencia" />
             </div>
           )}
