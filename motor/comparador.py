@@ -209,8 +209,7 @@ def comparar(
             advertencias.append(
                 "Ningún algoritmo encontró camino: no se puede comparar calidad de ruta; solo esfuerzo computacional."
             )
-        else:
-            tabla_para_ganador = exitosos
+        tabla_para_ganador = exitosos
     else:
         tabla_para_ganador = tabla
     ganadores, valor = _mejores(columna, tabla_para_ganador, sentido)

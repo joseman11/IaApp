@@ -131,6 +131,13 @@ def main() -> None:
     for roto in ({"A": 5}, {"A": [["B", "x"]], "B": ["A"]}, {"A": [None, {}]}, {"A": ["A", 1]}, {"grafo": {"A": "B"}}):
         assert analizar(roto)["errores"], roto
 
+    # Comparar sin que nadie encuentre camino: no hay ganador, pero sí conclusión.
+    for meta in ("pocos_pasos", "evaluar_heuristicas"):
+        config, plan, resultados = verificar("laberinto_sin_salida.json", meta)
+        vacia = comparar(resultados, config, plan["experimento"], config["firma"])
+        assert vacia["ganadores"] == [] and vacia["mejor_valor"] is None, vacia
+        assert "sin ganador" in vacia["conclusion"] and "Ningún algoritmo" in vacia["advertencias"][0]
+
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 
 

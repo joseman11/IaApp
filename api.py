@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from motor.algoritmos import ejecutar_experimento
-from motor.comparador import _conclusion, _condiciones, _tabla_busqueda, comparar
+from motor.comparador import comparar
 from motor.experto import derivar
 from motor.preguntas import construir_preguntas
 from motor.validacion import analizar, cargar_json, construir_config
@@ -78,32 +78,6 @@ def figura_de(resultado: Any, config: dict[str, Any]) -> Any:
     if config.get("grafo") is None and config.get("valores_objetivo") is not None:
         return figura_paisaje(config, [resultado])
     return figura_resultado(resultado, config)
-
-
-def comparar_sin_camino(
-    resultados: list[Any], config: dict[str, Any], experimento: dict[str, Any]
-) -> dict[str, Any]:
-    """Comparación cuando ningún algoritmo de búsqueda halló camino.
-
-    ``motor.comparador.comparar`` falla en este caso (``tabla_para_ganador`` queda
-    sin asignar). Se arma aquí la misma respuesta, sin ganadores, hasta corregirlo allí.
-    """
-    tabla = _tabla_busqueda(resultados, config)
-    criterio = experimento.get("criterio", "pasos")
-    return {
-        "tabla": tabla,
-        "condiciones": _condiciones(config, experimento),
-        "criterio": criterio,
-        "ganadores": [],
-        "mejor_valor": None,
-        "conclusion": _conclusion(tabla, criterio, config, [], None),
-        "advertencias": [
-            "Ningún algoritmo encontró camino: no se puede comparar calidad de ruta; "
-            "solo esfuerzo computacional.",
-            "Tiempo de ejecución: métrica obligatoria pero sensible a factores externos "
-            "en problemas pequeños.",
-        ],
-    }
 
 
 @app.get("/api/health")
@@ -183,11 +157,9 @@ def comparar_resultados(body: CompararBody) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="Ejecución no encontrada.")
     config = sesion["config"]
     plan = derivar(config)
-    resultados = sesion["resultados"]
-    if resultados and all(getattr(r, "exito", None) is False for r in resultados):
-        resultado = comparar_sin_camino(resultados, config, plan["experimento"])
-    else:
-        resultado = comparar(resultados, config, plan["experimento"], config.get("firma"))
+    resultado = comparar(
+        sesion["resultados"], config, plan["experimento"], config.get("firma")
+    )
     tabla = resultado["tabla"]
     condiciones = resultado["condiciones"]
     figura = figura_comparacion(tabla, plan["experimento"].get("criterio", ""))
