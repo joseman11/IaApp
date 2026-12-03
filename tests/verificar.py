@@ -124,6 +124,13 @@ def main() -> None:
             continue
         raise AssertionError(f"Se aceptó {malas}")
 
+    # caso_invalido.json tiene tres problemas y se explican los tres.
+    errores = " ".join(caso("caso_invalido.json")["errores"])
+    for esperado in ("Formatos mezclados", "A -> 'Z'", "Vecino inválido en D: 3"):
+        assert esperado in errores, (esperado, errores)
+    for roto in ({"A": 5}, {"A": [["B", "x"]], "B": ["A"]}, {"A": [None, {}]}, {"A": ["A", 1]}, {"grafo": {"A": "B"}}):
+        assert analizar(roto)["errores"], roto
+
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 
 

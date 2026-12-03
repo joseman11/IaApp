@@ -121,31 +121,71 @@ def _evaluar_arbol_dirigido(grafo: dict[str, list[tuple[str, float]]]) -> tuple[
     return True, f"raíz {raiz}, relación padre-hijo válida"
 
 
+def _forma_adyacencia(valor: Any) -> str | None:
+    """Formato de los vecinos de un nodo; ``None`` si no es ninguno de los admitidos."""
+    if isinstance(valor, dict):
+        return "ponderado"
+    if not isinstance(valor, list):
+        return None
+    if not valor:
+        return "vacio"
+    if all(isinstance(x, str) for x in valor):
+        return "simple"
+    if all(isinstance(x, list) and len(x) == 2 and isinstance(x[0], str) for x in valor):
+        return "pares"
+    return None
+
+
+def _explicar_formatos(grafo: dict[str, Any], formas: dict[str, str | None]) -> list[str]:
+    """Un mensaje por cada problema cuando los nodos no comparten un formato válido."""
+    nombres = {
+        "simple": "lista de vecinos",
+        "pares": "lista de pares [vecino, costo]",
+        "ponderado": "objeto {vecino: costo}",
+    }
+    errores = []
+    usados = {f: [n for n, forma in formas.items() if forma == f] for f in nombres}
+    usados = {f: nodos for f, nodos in usados.items() if nodos}
+    if len(usados) > 1:
+        errores.append(
+            "Formatos mezclados: "
+            + "; ".join(f"{', '.join(nodos)} usa {nombres[f]}" for f, nodos in usados.items())
+            + ". Use el mismo formato en todos los nodos."
+        )
+    for nodo, valor in grafo.items():
+        forma = formas[nodo]
+        if forma is None and not isinstance(valor, list):
+            errores.append(f"Los vecinos de {nodo} deben ser una lista o un objeto (se recibió {valor!r}).")
+            continue
+        for item in valor:
+            es_par = isinstance(item, list) and len(item) == 2 and isinstance(item[0], str)
+            vecino = item[0] if es_par else item
+            if not isinstance(vecino, str):
+                errores.append(
+                    f"Vecino inválido en {nodo}: {item!r}. Debe ser el nombre de un nodo entre comillas "
+                    "o un par [vecino, costo]."
+                )
+            elif vecino not in grafo:
+                errores.append(f"Arista {nodo} -> {vecino!r}: el vecino no está declarado como nodo.")
+            costo = item[1] if es_par else valor[item] if forma == "ponderado" else 0
+            if not _es_numero(costo):
+                errores.append(
+                    f"El costo de {nodo} -> {vecino} debe ser un número finito (se recibió {costo!r})."
+                )
+        if forma is None and len({type(x) for x in valor}) > 1:
+            errores.append(f"La lista de {nodo} mezcla nombres de nodos con otros datos.")
+    return errores
+
+
 def _analizar_grafo(data: dict[str, Any], resultado: dict[str, Any]) -> None:
     grafo_crudo = data.get("grafo", data)
     if not isinstance(grafo_crudo, dict) or not grafo_crudo:
         resultado["errores"].append("Se esperaba un objeto de adyacencia no vacío o una clave 'grafo'.")
         return
-    formas: set[str] = set()
-    for valor in grafo_crudo.values():
-        if isinstance(valor, list) and not valor:
-            continue
-        if isinstance(valor, list) and all(isinstance(x, str) for x in valor):
-            formas.add("simple")
-        elif isinstance(valor, list) and all(
-            isinstance(x, list) and len(x) == 2 and isinstance(x[0], str) for x in valor
-        ):
-            formas.add("pares")
-        elif isinstance(valor, dict):
-            formas.add("ponderado")
-        else:
-            formas.add("invalido")
-    if not formas:
-        formas.add("simple")
-    if len(formas) != 1 or "invalido" in formas:
-        resultado["errores"].append(
-            "Formatos mezclados o inválidos: use listas de vecinos, listas de pares [vecino, costo] u objetos {vecino: costo} de forma uniforme."
-        )
+    por_nodo = {nodo: _forma_adyacencia(valor) for nodo, valor in grafo_crudo.items()}
+    formas = set(por_nodo.values()) - {"vacio"} or {"simple"}
+    if len(formas) != 1 or None in formas:
+        resultado["errores"].extend(_explicar_formatos(grafo_crudo, por_nodo))
         return
     forma = next(iter(formas))
     simple = forma == "simple"
@@ -310,7 +350,7 @@ def _validar_heuristica(
             resultado["costo_optimo"] = distancias
             resultado["hechos"].append(
                 "Heurística revisada contra el costo óptimo: "
-                + ("admissible" if admisible else "NO admissible")
+                + ("admisible" if admisible else "NO admisible")
                 + ", "
                 + ("consistente" if consistente else "NO consistente")
                 + "."
