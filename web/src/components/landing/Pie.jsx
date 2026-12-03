@@ -10,10 +10,10 @@ export default function Pie() {
       onFocus={() => window.scrollTo(0, document.documentElement.scrollHeight)}
       className="fixed inset-x-0 bottom-0 z-0 flex h-svh flex-col justify-between gap-e2 overflow-clip bg-negro px-e2 pt-[128px] pb-e2 text-blanco tab:inset-x-e2 tab:bottom-e2 tab:h-[calc(100svh-48px)] tab:rounded-bloque tab:px-e3 tab:pt-[150px] tab:pb-e3 [@media(max-height:560px)]:pt-e3"
     >
-      <div className="grid gap-e3 tab:grid-cols-[2fr_1fr] desk:px-e5 [@media(max-height:560px)]:px-[140px]">
+      <div className="grid gap-e3 tab:grid-cols-[2fr_1fr] desk:px-e5 [@media(min-width:810px)_and_(max-height:560px)]:grid-cols-1 [@media(min-width:810px)_and_(max-height:560px)]:px-[140px]">
         <div>
           <h2 className="t-etiqueta">(EMPIEZA)</h2>
-          <ul className="t-grande mt-e2 space-y-3">
+          <ul className="t-grande mt-e2 space-y-3 [@media(max-height:560px)]:mt-3 [@media(max-height:560px)]:text-[36px]">
             <li>
               <Link to="/panel" className="hover:text-naranja focus-visible:outline-blanco">
                 Abrir panel
@@ -39,7 +39,7 @@ export default function Pie() {
           </ul>
         </div>
       </div>
-      <div className="mx-auto w-full max-w-[min(100%,150svh)] text-naranja">
+      <div className="mx-auto w-full tab:max-w-[min(100%,calc((100svh-460px)*3.7))] [@media(min-width:810px)_and_(max-height:560px)]:max-w-[calc((100svh-320px)*3.4)] text-naranja">
         <Marca texto={HERO.marca} />
       </div>
     </footer>

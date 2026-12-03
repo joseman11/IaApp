@@ -5,7 +5,7 @@ import Rombo from "./Rombo.jsx";
 export function Tarjeta({ titulo, children, className = "" }) {
   return (
     <section className={`min-w-0 rounded-tarjeta border border-borde p-e2 desk:p-8 ${className}`}>
-      {titulo && <h3 className="t-seccion mb-e2">{titulo}</h3>}
+      {titulo && <h2 className="t-seccion mb-e2">{titulo}</h2>}
       {children}
     </section>
   );
@@ -61,7 +61,7 @@ export function EstadoVacio({ titulo, children, accion, onAccion }) {
     <section className="flex min-h-80 flex-col items-start justify-between gap-e3 rounded-bloque border border-borde p-e2 tab:p-e3">
       <Rombo tamano={48} />
       <div>
-        <h3 className="t-seccion">{titulo}</h3>
+        <h2 className="t-seccion">{titulo}</h2>
         <p className="t-cuerpo mt-3 max-w-[560px] text-apagado-aa">{children}</p>
         <Boton variante="primario" className="mt-e2" onClick={onAccion}>
           {accion}

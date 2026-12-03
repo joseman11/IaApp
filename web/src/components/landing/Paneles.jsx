@@ -8,7 +8,7 @@ import Laptop from "./Laptop.jsx";
 
 /* Cada hoja es sticky dentro del mismo contenedor: la siguiente cubre a la
    anterior. En pantallas muy bajas se desactiva para no recortar contenido. */
-const HOJA = "sticky top-0 min-h-svh tab:p-e2 [@media(max-height:560px)]:static";
+const HOJA = "sticky top-0 min-h-svh tab:p-e2 [@media(max-height:640px)]:relative";
 
 function Problema({ nombre, fondo, imagen, alt, datos }) {
   const escritorio = useMedia(MEDIA.escritorio);

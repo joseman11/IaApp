@@ -58,7 +58,7 @@ export const PROBLEMAS = [
 ];
 
 export const COMO_FUNCIONA = [
-  "Subes un JSON con un grafo, un árbol, un laberinto o una función por optimizar. El sistema reconoce la estructura, revisa que sea válida y explica cada problema que encuentra.",
+  "Subes un JSON con un grafo, un árbol, un laberinto o una función por optimizar. El sistema reconoce la estructura, revisa que sea válida y, si no lo es, te explica por qué.",
   "Después pregunta solo lo que falta: la meta, el inicio, el destino o los parámetros. Con tus respuestas evalúa diez reglas IF–THEN y diseña el experimento.",
   "Ejecuta los algoritmos elegidos y guarda cada iteración. Al final compara sus métricas y redacta una conclusión que también dice cuáles son sus límites.",
 ];

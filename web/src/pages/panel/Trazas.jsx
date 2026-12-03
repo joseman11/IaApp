@@ -49,11 +49,11 @@ export default function Trazas() {
         <div className="space-y-e2">
           <Metricas items={metricasDe(resultado, optimizacion)} />
           <Tarjeta>
-            <h3 className="t-seccion break-words">
+            <h2 className="t-seccion break-words">
               {optimizacion
                 ? `Mejor solución: ${valorTexto(resultado.mejor_estado)} · Sentido: ${resultado.sentido}`
                 : `Ruta objetivo: ${resultado.camino.length ? resultado.camino.join(" → ") : "sin camino"}`}
-            </h3>
+            </h2>
             <p className="t-cuerpo mt-3 text-apagado-aa">Terminación: {resultado.terminacion}</p>
           </Tarjeta>
           <Figura

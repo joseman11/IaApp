@@ -21,7 +21,7 @@ function Regla({ regla, directora }) {
           {activada ? (directora ? "Activada · dirige" : "Activada") : "No activada"}
         </span>
       </div>
-      <h4 className="mt-4 text-[20px] leading-tight font-semibold">{nombre}</h4>
+      <h3 className="mt-4 text-[20px] leading-tight font-semibold">{nombre}</h3>
       <p className="mt-2 text-[16px] leading-snug break-words">{si}</p>
       <p className="mt-3 text-[16px] leading-snug break-words">Evaluación: {motivo}</p>
     </li>
@@ -62,7 +62,7 @@ export default function Inferencia() {
     <>
       <section className="rounded-bloque bg-negro p-8 text-blanco tab:p-e3">
         <p className="t-etiqueta">(REGLA DIRECTORA {experimento.regla_id})</p>
-        <h3 className="t-grande mt-3">{experimento.regla_nombre}</h3>
+        <h2 className="t-grande mt-3">{experimento.regla_nombre}</h2>
         <dl className="mt-e3 grid gap-8 wide:grid-cols-2">
           <Dato etiqueta="Pregunta">{experimento.pregunta}</Dato>
           <Dato etiqueta="Hipótesis">{experimento.hipotesis}</Dato>
@@ -81,7 +81,7 @@ export default function Inferencia() {
         </Tarjeta>
       </div>
       <section>
-        <h3 className="t-seccion mt-e3 mb-e2">Base de conocimiento aplicada</h3>
+        <h2 className="t-seccion mt-e3 mb-e2">Base de conocimiento aplicada</h2>
         <ul className="grid items-stretch gap-3 tab:grid-cols-2">
           {plan.reglas.map((regla) => (
             <Regla key={regla.id} regla={regla} directora={regla.id === experimento.regla_id} />

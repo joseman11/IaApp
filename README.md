@@ -22,18 +22,24 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:5173`. Vite proxya `/api` hacia `http://127.0.0.1:8000`.
+Abre `http://localhost:5173`: `/` es la landing y `/panel` la aplicación. Vite proxya `/api`
+hacia `http://127.0.0.1:8000`.
 En Windows, si `python` no está en el PATH, usa la ruta absoluta del intérprete,
 por ejemplo `C:\Python313\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000`.
 
-Para generar el sitio estático: `cd web && npm run build` (resultado en `web/dist/`).
+Para generar el sitio estático: `cd web && npm run build` (resultado en `web/dist/`). Se prueba con
+`npm run preview`. Al publicarlo, el servidor debe responder `index.html` en `/panel` y reenviar `/api`.
 
 ## Estructura
 
 ```
 api.py                    API FastAPI: análisis, preguntas, inferencia, ejecución y comparación
-web/src/App.jsx           Interfaz React de seis módulos
-web/src/styles.css        Diseño monocromático editorial, sin bordes redondeados
+web/src/pages/            Landing.jsx, Panel.jsx y un archivo por módulo en panel/
+web/src/state/            Estado del experimento; sobrevive al ir y volver de la landing
+web/src/lib/              Llamadas a la API, descargas CSV/JSON y utilidades
+web/src/components/       ui/ (piezas del panel), landing/ y credential/ (credencial 3D)
+web/src/config/           Todo lo configurable (ver «Personalización»)
+web/src/index.css         Tailwind v4: tokens en @theme y escala tipográfica
 web/vite.config.js        Proxy de /api y servidor de desarrollo
 motor/validacion.py       Módulos 1–2: carga, clasificación y validación
 motor/preguntas.py        Módulo 3: preguntas progresivas
@@ -44,6 +50,20 @@ motor/comparador.py       Módulo 6: métricas, condiciones y conclusión
 examples_json/            Casos de prueba válidos, ambiguos e inválidos
 tests/                    Verificación del motor y del flujo de la API
 ```
+
+## Personalización
+
+| Archivo | Qué controla |
+|---|---|
+| `web/src/config/content.js` | Textos, enlaces y capturas de la landing |
+| `web/src/config/modulos.js` | Nombres de los seis pasos y grupos de ejemplos |
+| `web/src/config/theme.js` | Colores, cortes y resortes que usa JavaScript |
+| `web/src/index.css` (`@theme`) | Los mismos colores para CSS, espaciado, radios y tipografía |
+| `web/src/config/credential.js` | Credencial: textos, imagen, colores, escala, posición, física, luz, brillo y sombra |
+
+El QR es `web/src/assets/qr-repositorio.svg`; si cambia el repositorio hay que regenerarlo.
+Con `prefers-reduced-motion` se apagan giros, inercia y balanceo, y sin WebGL la credencial
+se muestra como imagen fija.
 
 ## Flujo de uso (módulos)
 

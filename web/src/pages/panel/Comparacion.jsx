@@ -12,7 +12,7 @@ function Conclusion({ texto }) {
   });
   return (
     <section className="rounded-bloque bg-naranja p-8 text-negro tab:p-e3">
-      <h3 className="t-etiqueta">(CONCLUSIÓN)</h3>
+      <h2 className="t-etiqueta">(CONCLUSIÓN)</h2>
       <dl className="mt-e2 space-y-8">
         {partes.map(([etiqueta, contenido], indice) => (
           <div key={indice}>

@@ -23,7 +23,7 @@ function Parrafo({ children }) {
     >
       <motion.p
         style={reducido ? undefined : { scale: escala, opacity: opacidad }}
-        className="t-entradilla tab:w-[80%] desk:w-[70%]"
+        className="t-entradilla tab:w-[77%] desk:w-[70%]"
       >
         {children}
       </motion.p>
