@@ -469,10 +469,39 @@ def _heuristica_malla(
     return resultado
 
 
+# Parámetros numéricos: (etiqueta, mínimo, máximo, entero).
+_PARAMETROS = {
+    "costo_unitario": ("El costo unitario", 0, math.inf, False),
+    "costo_movimiento": ("El costo por movimiento", 0, math.inf, False),
+    "poblacion": ("El tamaño de la población", 2, 200, True),
+    "generaciones": ("El número de generaciones", 1, 500, True),
+    "mutacion": ("La probabilidad de mutación", 0, 1, False),
+    "elitismo": ("El número de élites", 0, 199, True),
+    "max_iter": ("El límite de iteraciones", 1, 10_000, True),
+    "reinicios": ("El número de reinicios", 0, 1_000, True),
+    "semilla": ("La semilla", -math.inf, math.inf, True),
+}
+
+
+def _validar_parametros(respuestas: dict[str, Any]) -> None:
+    for clave, (etiqueta, minimo, maximo, entero) in _PARAMETROS.items():
+        if clave not in respuestas:
+            continue
+        valor = respuestas[clave]
+        if not _es_numero(valor):
+            raise ValueError(f"{etiqueta} debe ser un número.")
+        if entero and valor != int(valor):
+            raise ValueError(f"{etiqueta} debe ser un número entero.")
+        if not minimo <= valor <= maximo:
+            rango = f"entre {minimo} y {maximo}" if math.isfinite(maximo) else f"de {minimo} o más"
+            raise ValueError(f"{etiqueta} debe ser {rango}.")
+
+
 def construir_config(analisis: dict[str, Any], respuestas: dict[str, Any]) -> dict[str, Any]:
     """Aplica las respuestas del usuario y produce la instancia ejecutable."""
     if not analisis.get("valido"):
         raise ValueError("El archivo no superó la validación; no se puede construir la instancia.")
+    _validar_parametros(respuestas)
     notas: list[str] = []
     tipo = analisis["kind"]
     config: dict[str, Any] = {
@@ -513,8 +542,6 @@ def construir_config(analisis: dict[str, Any], respuestas: dict[str, Any]) -> di
         grafo = {n: list(aristas) for n, aristas in analisis["grafo"].items()}
         if tipo == "grafo_simple":
             unitario = float(respuestas.get("costo_unitario", 1))
-            if unitario < 0:
-                raise ValueError("El costo unitario no puede ser negativo.")
             grafo = {n: [(v, unitario) for v, _ in aristas] for n, aristas in grafo.items()}
             config["costos_unitarios"] = True
             notas.append(f"Costo unitario asumido: {unitario:g} por arista.")
@@ -630,6 +657,15 @@ def construir_config(analisis: dict[str, Any], respuestas: dict[str, Any]) -> di
         elif analisis.get("heuristica_cruda"):
             config["heuristica"] = analisis["heuristica_cruda"]
             notas.append("Se usa la heurística del archivo; verifique su admisibilidad.")
+
+    elif "inicio_hc" in respuestas:
+        dominio, inicio_hc = analisis["dominio"], respuestas["inicio_hc"]
+        pasos = (inicio_hc - dominio["min"]) / dominio["paso"] if _es_numero(inicio_hc) else -1
+        if not 0 <= round(pasos) < len(analisis["valores_objetivo"]) or abs(pasos - round(pasos)) > 1e-6:
+            raise ValueError(
+                "El valor inicial debe pertenecer al dominio "
+                f"({dominio['min']:g} a {dominio['max']:g}, paso {dominio['paso']:g})."
+            )
 
     config["firma"] = json.dumps(
         {

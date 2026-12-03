@@ -108,6 +108,22 @@ def main() -> None:
     assert (defectos["inicio"], defectos["objetivo"], defectos["costo_movimiento"]) == ("1,0", "0,2", 3)
     assert construir_config(declarado, {})["costo_movimiento"] == 3
 
+    # Hill Climbing sobre un paisaje pregunta sus parámetros y los usa.
+    paisaje = caso("optimizacion_landscape.json")
+    for meta in ("optimizar_local", "optimizar_poblacional"):
+        pedidas = {p["key"] for p in construir_preguntas(paisaje, {"meta": meta})}
+        assert {"inicio_hc", "permitir_laterales", "max_iter", "reinicios"} <= pedidas, (meta, pedidas)
+    desde_siete = verificar("optimizacion_landscape.json", "optimizar_local", inicio_hc=7, reinicios=0)
+    assert desde_siete[2][0].mejor_valor == 12, desde_siete[2][0]
+
+    # Un parámetro vacío o fuera de rango se explica en vez de romper la ejecución.
+    for malas in ({"poblacion": None}, {"mutacion": 2}, {"max_iter": 2.5}, {"inicio_hc": 11}, {"inicio_hc": 0.5}):
+        try:
+            construir_config(paisaje, {"meta": "optimizar_poblacional", **malas})
+        except ValueError:
+            continue
+        raise AssertionError(f"Se aceptó {malas}")
+
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 
 

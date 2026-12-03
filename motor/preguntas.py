@@ -213,9 +213,14 @@ def _preguntas_hill_climbing(analisis: dict[str, Any], tipo: str) -> list[dict[s
             "inicio_hc",
             "Valor inicial de la solución candidata",
             "number",
-            ayuda="Debe pertenecer al dominio; se codifica como valor, no como índice.",
+            ayuda=(
+                "Desde aquí empieza Hill Climbing. Debe pertenecer al dominio "
+                f"({analisis['dominio']['min']:g} a {analisis['dominio']['max']:g}, "
+                f"paso {analisis['dominio']['paso']:g})."
+            ),
             defecto=analisis["dominio"]["min"],
         )
+        return [estado, *_limites_hill_climbing()]
     return [
         estado,
         _pregunta(
@@ -233,13 +238,19 @@ def _preguntas_hill_climbing(analisis: dict[str, Any], tipo: str) -> list[dict[s
             "Solo una opción: así se evita confundir la práctica de Hill Climbing con UCS/A*.",
             "evaluacion_local",
         ),
+        *_limites_hill_climbing(),
+        _pregunta("semilla", "Semilla aleatoria (reproducibilidad)", "number", defecto=42),
+    ]
+
+
+def _limites_hill_climbing() -> list[dict[str, Any]]:
+    return [
         _pregunta("permitir_laterales", "Permitir movimientos laterales", "check",
                   ayuda="Acepta vecinos con el mismo valor; se evitan ciclos con una lista local de visitados.",
                   defecto=False),
         _pregunta("max_iter", "Límite de iteraciones por ejecución", "number", defecto=30),
         _pregunta("reinicios", "Número máximo de reinicios", "number",
                   ayuda="Cada reinicio parte de un estado distinto; se registran en la traza.", defecto=2),
-        _pregunta("semilla", "Semilla aleatoria (reproducibilidad)", "number", defecto=42),
     ]
 
 
@@ -259,6 +270,8 @@ def _preguntas_optimizacion(analisis: dict[str, Any], objetivo: str) -> list[dic
             _pregunta("mutacion", "Probabilidad de mutación (0 a 1)", "number", defecto=0.2),
             _pregunta("elitismo", "Número de élites que se conservan", "number", defecto=1),
         ]
+    # Hill Climbing se ejecuta en las dos metas: solo o como contraste del genético.
+    comunes[-1:-1] = _preguntas_hill_climbing(analisis, "optimizacion")
     return comunes
 
 
