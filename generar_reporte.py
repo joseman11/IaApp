@@ -101,7 +101,7 @@ def construir_bloques(casos: dict[str, dict], imagenes: dict[str, str]) -> list[
 
     b.append(("h1", "3. Formatos JSON"))
     b.append(("p", "Se aceptan: (a) lista de adyacencia simple {A:[B,C]}; (b) lista ponderada {A:{B:2}} o {A:[[B,2]]}; (c) laberinto en matriz con 0 libre y 1 obstáculo, con inicio/destino y movimientos 4 u 8 direcciones; y (d) esquema {tipo:optimizacion, dominio:{min,max,paso}, valores_objetivo:[...]}. Un envoltorio opcional permite 'grafo', 'heuristica', 'inicio', 'objetivo' y 'dirigido'."))
-    b.append(("p", "Si el archivo no tiene costos y la meta los requiere, se declara en pantalla un costo unitario por arista. En laberintos de 4 movimientos se calcula Manhattan y con 8 movimientos distancia octil; en grafos generales no se inventa h(n)."))
+    b.append(("p", "Si el archivo no tiene costos y la meta los requiere, se declara en pantalla un costo unitario por arista. En laberintos de 4 movimientos se calcula Manhattan y con 8 movimientos distancia de Chebyshev; en grafos generales no se inventa h(n)."))
 
     b.append(("h1", "4. Reglas IF–THEN"))
     for regla in RULES:

@@ -498,7 +498,11 @@ def _parsear_coordenada(valor: Any, filas: int, columnas: int, etiqueta: str) ->
 def _heuristica_malla(
     grilla: list[list[int]], objetivo: tuple[int, int], ocho: bool, costo: float
 ) -> dict[str, float]:
-    """Distancia Manhattan/octil hasta el objetivo; admissible con costos uniformes."""
+    """Distancia Manhattan (4 direcciones) o Chebyshev (8) hasta el objetivo.
+
+    Chebyshev es la correcta porque aquí una diagonal cuesta lo mismo que un paso
+    recto; la octil (diagonal a √2) sobrestimaría y A* dejaría de ser óptimo.
+    """
     resultado: dict[str, float] = {}
     for f, fila in enumerate(grilla):
         for c, celda in enumerate(fila):
@@ -686,12 +690,12 @@ def construir_config(analisis: dict[str, Any], respuestas: dict[str, Any]) -> di
         config["objetivo"] = f"{objetivo[0]},{objetivo[1]}"
         if respuestas.get("heuristica_auto", True):
             config["heuristica"] = _heuristica_malla(grilla, objetivo, ocho, costo)
-            config["heuristica_origen"] = "distancia octil" if ocho else "Manhattan"
+            config["heuristica_origen"] = "distancia de Chebyshev" if ocho else "Manhattan"
             config["heuristica_admissible"] = True
             config["heuristica_consistente"] = True
             notas.append(
                 "Heurística calculada automáticamente ("
-                + ("distancia octil" if ocho else "Manhattan")
+                + ("distancia de Chebyshev" if ocho else "Manhattan")
                 + ") y verificada como admisible/consistente para movimientos uniformes."
             )
         elif analisis.get("heuristica_cruda"):

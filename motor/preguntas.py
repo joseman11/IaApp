@@ -103,7 +103,7 @@ def construir_preguntas(analisis: dict[str, Any], respuestas: dict[str, Any]) ->
                     "select",
                     [("4 direcciones (arriba/abajo/izquierda/derecha)", "4_dir"),
                      ("8 direcciones (incluye diagonales sin cruzar paredes)", "8_dir")],
-                    "Con 8 direcciones la heurística automática es octil, no Manhattan.",
+                    "Con 8 direcciones la heurística automática es Chebyshev, no Manhattan.",
                     analisis.get("movimientos_declarados") or "4_dir",
                 ),
                 _pregunta(
@@ -121,7 +121,7 @@ def construir_preguntas(analisis: dict[str, Any], respuestas: dict[str, Any]) ->
                     "heuristica_auto",
                     "¿Calcular heurística automática hacia el destino?",
                     "check",
-                    ayuda="Distancia Manhattan (4 dir.) u octil (8 dir.); es admisible y consistente con costo uniforme.",
+                    ayuda="Distancia Manhattan (4 dir.) o Chebyshev (8 dir.); es admisible y consistente con costo uniforme.",
                     defecto=True,
                 )
             )

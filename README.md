@@ -104,7 +104,7 @@ También se admite la forma del apunte 4.4 como lista de pares:
 ```
 
 `0` es libre y `1` es obstáculo. Inicio y objetivo se piden/editan en la interfaz.
-Con 4 direcciones se calcula Manhattan; con 8 direcciones, distancia octil (sin cruzar paredes).
+Con 4 direcciones se calcula Manhattan; con 8 direcciones, distancia de Chebyshev (sin cruzar paredes).
 
 ### Optimización discreta
 
