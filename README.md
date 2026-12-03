@@ -73,6 +73,7 @@ motor/experto.py          Módulo 4: base de conocimiento y reglas IF–THEN
 motor/algoritmos.py       Módulo 5: algoritmos y tablas de traza
 motor/visualizacion.py    Figuras de ruta, laberinto, convergencia y comparación
 motor/comparador.py       Módulo 6: métricas, condiciones y conclusión
+motor/justificacion.py    Módulo 6: por qué se elige un algoritmo frente a cada uno de los demás
 examples_json/            Casos de prueba válidos, ambiguos e inválidos
 tests/                    Verificación del motor y del flujo de la API
 ```
@@ -98,13 +99,14 @@ se muestra como imagen fija.
    los errores se explican sin cerrar la sesión.
 3. **Preguntas dinámicas:** meta, inicio/destino, dirección ambigua, costo unitario,
    movimientos del laberinto, h(n) y parámetros de Hill Climbing/genético según corresponda.
-   Si cambia la meta, aparecen nuevas preguntas antes de avanzar.
+   Si cambia la meta, aparecen nuevas preguntas antes de avanzar. Junto a ellas se dibuja el grafo
+   o laberinto original, sin ruta, para elegir inicio y destino viéndolo.
 4. **Inferencia:** se muestran todas las reglas, cuáles se activaron, la compatibilidad
    técnica, la hipótesis, las condiciones comunes y los descartes.
 5. **Ejecución:** una pestaña por algoritmo con métricas, figura, orden de búsqueda, ruta
    o mejor solución, condición de terminación y tabla de iteraciones descargable en CSV.
 6. **Comparación:** tabla de métricas, gráficas, condiciones experimentales, advertencias,
-   conclusión automática y exportación de todas las evidencias a JSON.
+   conclusión automática, justificación del elegido frente a cada uno de los demás y exportación de todas las evidencias a JSON.
 
 ## Formatos JSON admitidos
 
@@ -191,6 +193,9 @@ frontera máxima (memoria complementaria) y tiempo en ms.
 Optimización: mejor valor, evaluaciones de f, iteraciones/generaciones, reinicios y tiempo.
 La conclusión sigue siempre: **criterio → resultados medidos → algoritmo favorecido →
 justificación → limitaciones**, e informa empates y la cautela necesaria al interpretar tiempos.
+La justificación compara al elegido con cada algoritmo ejecutado (en qué se diferencian, qué se midió
+y por qué se elige) y explica por qué no se ejecutó el resto. Un empate se resuelve por garantía
+teórica, después por las demás medidas y al final por el orden de la regla.
 
 ## Reporte técnico
 

@@ -61,7 +61,8 @@ def _orden_expansion(expandidos: list[str]) -> dict[str, int]:
     return {n: i + 1 for i, n in enumerate(expandidos)}
 
 
-def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
+def figura_grafo(resultado: Any | None, config: dict[str, Any]) -> plt.Figure:
+    """Grafo con lo que hizo un algoritmo; sin resultado, el grafo original."""
     grafo = config["grafo"]
     nodos = sorted(grafo)
     total = max(len(nodos), 1)
@@ -71,7 +72,9 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
     }
     fig, ax = _figura((8.4, 6.2))
     local = hasattr(resultado, "mejor_valor")
-    if local:
+    if resultado is None:
+        camino, expandidos, inicio, objetivo = [], [], "", ""
+    elif local:
         # Hill Climbing no busca una ruta: se marcan los estados visitados y el mejor.
         camino = [str(resultado.mejor_estado)]
         expandidos = list(dict.fromkeys(str(fila["Estado"]) for fila in resultado.traza))
@@ -107,9 +110,13 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
             else:
                 ax.plot([pos[u][0], pos[v][0]], [pos[u][1], pos[v][1]],
                         color=color, lw=grosor, zorder=1)
-            if len(nodos) <= 14:
-                xm = (pos[u][0] + pos[v][0]) / 2
-                ym = (pos[u][1] + pos[v][1]) / 2
+            if len(nodos) <= 14 and config.get("mostrar_costos", True):
+                # Fuera del punto medio: ahí se cruzan las aristas opuestas y un costo taparía a otro.
+                t = 0.36
+                dx, dy = pos[v][0] - pos[u][0], pos[v][1] - pos[u][1]
+                curva = 2 * t * (1 - t) * 0.07 if config.get("dirigido", True) else 0
+                xm = pos[u][0] + t * dx + curva * dy
+                ym = pos[u][1] + t * dy - curva * dx
                 ax.text(
                     xm, ym, f"{costo:g}", ha="center", va="center", fontsize=9,
                     color=GRIS, fontfamily=FUENTE, zorder=2,
@@ -136,7 +143,8 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
             )
 
     ax.set_title(
-        f"{resultado.algoritmo.upper()} · "
+        "GRAFO ORIGINAL" if resultado is None
+        else f"{resultado.algoritmo.upper()} · "
         + (f"ESTADOS VISITADOS · MEJOR: {camino[0]}" if local else "RUTA Y ORDEN DE EXPANSIÓN"),
         loc="left", fontsize=12, fontfamily=FUENTE, fontweight="bold", color=TINTA, pad=12,
     )
@@ -146,7 +154,8 @@ def figura_grafo(resultado: Any, config: dict[str, Any]) -> plt.Figure:
     ax.axis("off")
     fig.text(
         0.5, 0.02,
-        "■ INICIO    ● MEJOR ESTADO    ● VISITADO    ○ SIN VISITAR" if local
+        "" if resultado is None
+        else "■ INICIO    ● MEJOR ESTADO    ● VISITADO    ○ SIN VISITAR" if local
         else "■ INICIO    ◆ META    ● RUTA    ● EXPANDIDO    ○ SIN VISITAR",
         ha="center", fontsize=9, fontfamily=FUENTE, color=GRIS,
     )
@@ -219,6 +228,47 @@ def figura_laberinto(resultado: Any, config: dict[str, Any]) -> plt.Figure:
     )
     fig.subplots_adjust(bottom=0.12, top=0.9)
     return fig
+
+
+def figura_laberinto_original(grilla: list[list[int]]) -> plt.Figure:
+    """Laberinto sin recorrer, con las coordenadas que piden las preguntas."""
+    filas, columnas = len(grilla), len(grilla[0])
+    fig, ax = _figura((7.4, 6.2))
+    ax.imshow(1 - np.array(grilla, dtype=int), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+    ax.set_xticks(range(0, columnas, columnas // 20 + 1))
+    ax.set_yticks(range(0, filas, filas // 20 + 1))
+    ax.set_xticks(np.arange(-0.5, columnas), minor=True)
+    ax.set_yticks(np.arange(-0.5, filas), minor=True)
+    ax.grid(which="minor", color=TINTA, linewidth=0.6, alpha=0.22)
+    ax.tick_params(which="both", length=0, colors=GRIS, labelsize=10)
+    ax.set_xlabel("Columna", fontsize=10, fontfamily=FUENTE, color=GRIS, labelpad=6)
+    ax.set_ylabel("Fila", fontsize=10, fontfamily=FUENTE, color=GRIS, labelpad=6)
+    if max(filas, columnas) <= 10:
+        for f in range(filas):
+            for c in range(columnas):
+                if grilla[f][c] == 0:
+                    ax.text(c, f, f"{f},{c}", ha="center", va="center", fontsize=10,
+                            fontfamily=FUENTE, color=TINTA)
+    ax.set_title("LABERINTO ORIGINAL · FILA,COLUMNA", loc="left", fontsize=12,
+                 fontfamily=FUENTE, fontweight="bold", color=TINTA, pad=12)
+    fig.text(0.5, 0.01, "■ MURO    □ LIBRE", ha="center", fontsize=9, fontfamily=FUENTE, color=GRIS)
+    fig.subplots_adjust(bottom=0.14, top=0.9)
+    return fig
+
+
+def figura_original(analisis: dict[str, Any]) -> plt.Figure | None:
+    """El problema tal como viene en el archivo, antes de elegir inicio y destino."""
+    if analisis.get("laberinto"):
+        return figura_laberinto_original(analisis["laberinto"])
+    if not analisis.get("grafo"):
+        return None
+    declarado = analisis.get("dirigido_declarado")
+    return figura_grafo(None, {
+        "grafo": analisis["grafo"],
+        # Si la dirección es ambigua se dibujan las flechas escritas en el archivo.
+        "dirigido": analisis.get("dirigido_detectado") != "no_dirigido" if declarado is None else declarado,
+        "mostrar_costos": analisis.get("kind") == "grafo_ponderado",
+    })
 
 
 def figura_resultado(resultado: Any, config: dict[str, Any]) -> plt.Figure:

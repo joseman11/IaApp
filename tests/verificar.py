@@ -20,7 +20,7 @@ from motor.comparador import comparar  # noqa: E402
 from motor.experto import derivar  # noqa: E402
 from motor.preguntas import construir_preguntas  # noqa: E402
 from motor.validacion import analizar, cargar_json, construir_config  # noqa: E402
-from motor.visualizacion import figura_resultado  # noqa: E402
+from motor.visualizacion import figura_original, figura_resultado  # noqa: E402
 
 EJEMPLOS = ROOT / "examples_json"
 
@@ -167,6 +167,31 @@ def main() -> None:
 
     # Hill Climbing sobre un grafo también tiene figura.
     plt.close(figura_resultado(local[2][0], local[0]))
+
+    # La justificación compara al elegido con cada rival usando lo medido en esta ejecución.
+    def justificacion(caso_ejecutado: tuple) -> dict:
+        config, plan, resultados = caso_ejecutado
+        return comparar(resultados, config, plan["experimento"])["justificacion"]
+
+    por_costo = justificacion(ponderado)
+    assert por_costo["elegido"] == "UCS", por_costo
+    assert [c["rival"] for c in por_costo["comparaciones"]] == ["BFS", "DFS"], por_costo
+    empate = justificacion(heuristica)
+    frente_a = {c["rival"]: c for c in empate["comparaciones"]}
+    assert empate["elegido"] == "A*" and "menos nodos expandidos" in frente_a["UCS"]["veredicto"], empate
+    assert "Costo total: A* 9, Greedy 11." in frente_a["Greedy"]["medicion"], empate
+    # Si h(n) no es admisible, no se le atribuye a A* una garantía que no tiene.
+    assert "A* garantiza" not in str(justificacion(otro)), justificacion(otro)
+    assert justificacion(sin_salida)["elegido"] is None
+    assert len(por_costo["no_ejecutados"]) == 4 and len(empate["no_ejecutados"]) == 4
+
+    # Antes de elegir inicio y destino se dibuja el problema original, si tiene dibujo.
+    for ruta in EJEMPLOS.glob("*.json"):
+        if ruta.name.startswith("caso_"):
+            continue
+        figura = figura_original(caso(ruta.name))
+        assert (figura is None) == ruta.name.startswith("optimizacion"), ruta.name
+        plt.close(figura)
 
     print("OK: verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 

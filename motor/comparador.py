@@ -6,6 +6,7 @@ from typing import Any
 
 import pandas as pd
 
+from .justificacion import CRITERIOS, justificar
 from .validacion import _distancias_hacia, _hay_costos_negativos
 
 TOLERANCIA = 1e-9
@@ -90,21 +91,16 @@ def _mejores(columna: str, tabla: pd.DataFrame, sentido: str) -> tuple[list[str]
 
 
 def _conclusion(
-    tabla: pd.DataFrame, criterio: str, config: dict[str, Any], ganadores: list[str], valor: float | None
+    tabla: pd.DataFrame, criterio: str, config: dict[str, Any], ganadores: list[str], valor: float | None,
+    justificacion: dict[str, Any],
 ) -> str:
-    nombres = {
-        "pasos": "menor número de pasos (aristas)",
-        "costo": "menor costo total",
-        "expandidos": "menor cantidad de nodos expandidos",
-        "fitness": "mejor valor de la función objetivo",
-    }
     columnas = {
         "pasos": "Pasos",
         "costo": "Costo total",
         "expandidos": "Nodos expandidos",
         "fitness": "Mejor valor objetivo",
     }
-    criterio_texto = nombres.get(criterio, criterio)
+    criterio_texto = CRITERIOS.get(criterio, criterio)
     columna = columnas.get(criterio, "Nodos expandidos")
     mediciones = ", ".join(
         f"{fila['Algoritmo']}: {fila[columna]}"
@@ -114,24 +110,17 @@ def _conclusion(
     if len(ganadores) == 1:
         favorecido = ganadores[0]
     elif len(ganadores) > 1:
-        favorecido = "empate entre " + ", ".join(ganadores)
+        elegido = justificacion["elegido"]
+        favorecido = f"{elegido} (empata con {', '.join(g for g in ganadores if g != elegido)})"
     else:
         favorecido = "sin ganador (sin ejecuciones válidas para el criterio)"
 
     if criterio == "fitness":
-        justificacion = (
-            "La comparación usa la misma función objetivo y codificación; la ventaja observada se debe a la "
-            "política de búsqueda (vecindario local frente a población con variación), no a otra entrada."
-        )
         limite = (
             "El mejor valor es el obtenido en esta ejecución, no una prueba de optimalidad global; "
             "depende de la semilla, los parámetros y el número de evaluaciones."
         )
     elif criterio == "costo":
-        justificacion = (
-            "UCS minimiza g(n); A* combina g(n)+h(n) y Greedy solo h(n). Por eso pueden coincidir en costo "
-            "pero diferir en expansiones."
-        )
         admisible = config.get("heuristica_admissible")
         limite = (
             "La optimalidad queda demostrada solo si la heurística es admisible/consistente y los costos son "
@@ -140,19 +129,11 @@ def _conclusion(
             + ". Los tiempos en instancias pequeñas pueden estar dominados por sobrecarga del entorno."
         )
     elif criterio == "expandidos":
-        justificacion = (
-            "El criterio mide esfuerzo de búsqueda; un algoritmo puede expandir menos y, aun así, obtener "
-            "peor calidad de ruta, por lo que se revisa también el costo."
-        )
         limite = (
             "Menos expansiones no implica mejor solución: es necesario leer la columna de costo/pasos. "
             "Los tiempos se interpretan con cautela en problemas pequeños."
         )
     else:
-        justificacion = (
-            "BFS explora por niveles y minimiza aristas con costo unitario; DFS depende del orden de vecinos. "
-            "El criterio es longitud, no costo acumulado."
-        )
         limite = (
             "Si los pesos son heterogéneos, menos pasos no significa menor costo. "
             "Los tiempos se interpretan con cautela en problemas pequeños."
@@ -162,7 +143,7 @@ def _conclusion(
         f"Criterio prioritario → {criterio_texto}.\n\n"
         f"Resultados medidos → {mediciones}. Mejor valor observado: {valor if valor is not None else 'n/d'}.\n\n"
         f"Algoritmo favorecido → {favorecido}.\n\n"
-        f"Justificación → {justificacion}\n\n"
+        f"Justificación → {justificacion['resumen']}\n\n"
         f"Limitaciones del hallazgo → {limite}"
     )
 
@@ -188,6 +169,7 @@ def comparar(
             "ganadores": [],
             "mejor_valor": None,
             "conclusion": "No hay ejecuciones disponibles para comparar.",
+            "justificacion": None,
             "advertencias": advertencias or ["No se ejecutó ningún algoritmo."],
         }
 
@@ -214,7 +196,7 @@ def comparar(
         tabla_para_ganador = tabla
     ganadores, valor = _mejores(columna, tabla_para_ganador, sentido)
     if len(ganadores) > 1:
-        advertencias.append("Hay empate según el criterio prioritario: no existe un ganador único.")
+        advertencias.append("Hay empate según el criterio prioritario: la justificación explica cómo se desempata.")
     if "Tiempo (ms)" in tabla.columns:
         advertencias.append(
             "Tiempo de ejecución: métrica obligatoria pero sensible a factores externos en problemas pequeños."
@@ -228,12 +210,14 @@ def comparar(
                     "Al menos una ruta alcanza el costo óptimo calculado por Dijkstra; eso demuestra optimalidad "
                     "de esa ruta, no de todos los algoritmos."
                 )
+    justificacion = justificar(resultados, config, experimento, criterio, ganadores)
     return {
         "tabla": tabla,
         "condiciones": _condiciones(config, experimento),
         "criterio": criterio,
         "ganadores": ganadores,
         "mejor_valor": valor,
-        "conclusion": _conclusion(tabla, criterio, config, ganadores, valor),
+        "conclusion": _conclusion(tabla, criterio, config, ganadores, valor, justificacion),
+        "justificacion": justificacion,
         "advertencias": advertencias,
     }

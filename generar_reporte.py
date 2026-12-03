@@ -137,6 +137,8 @@ def construir_bloques(casos: dict[str, dict], imagenes: dict[str, str]) -> list[
         b.append(("h2", nombres[clave]))
         b.append(("table", comp["tabla"]))
         b.append(("p", comp["conclusion"].replace("\n\n", " ")))
+        for c in comp["justificacion"]["comparaciones"]:
+            b.append(("bullet", f"Frente a {c['rival']}: {c['diferencia']} {c['medicion']} {c['veredicto']}"))
         for aviso in comp["advertencias"]:
             b.append(("bullet", aviso))
 

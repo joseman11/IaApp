@@ -30,6 +30,9 @@ def main() -> None:
     preguntas = post("/api/questions", {"analisis": analizado["analisis"], "respuestas": respuestas})
     assert preguntas["preguntas"], preguntas
 
+    original = post("/api/original", {"analisis": analizado["analisis"]})
+    assert original["figura"], original
+
     configurado = post("/api/config", {"analisis": analizado["analisis"], "respuestas": respuestas})
     assert configurado["config"], configurado
 
@@ -44,6 +47,7 @@ def main() -> None:
 
     comparacion = post("/api/comparar", {"id": ejecucion["id"]})
     assert comparacion["tabla"] and comparacion["conclusion"], comparacion
+    assert comparacion["justificacion"]["comparaciones"], comparacion
     print(
         f"OK: API {len(ejecucion['resultados'])} algoritmos, "
         f"{len(comparacion['tabla'])} filas comparadas."

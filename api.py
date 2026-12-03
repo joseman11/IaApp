@@ -31,6 +31,7 @@ from motor.validacion import analizar, cargar_json, construir_config
 from motor.visualizacion import (
     figura_comparacion,
     figura_convergencia,
+    figura_original,
     figura_paisaje,
     figura_resultado,
 )
@@ -169,6 +170,18 @@ def preguntas(body: AnalisisBody) -> dict[str, Any]:
     return {"preguntas": construir_preguntas(body.analisis, body.respuestas)}
 
 
+@app.post("/api/original")
+def original(body: AnalisisBody) -> dict[str, Any]:
+    """Figura del grafo o laberinto sin ruta, para elegir inicio y destino viéndolo."""
+    if not body.analisis.get("valido"):
+        raise HTTPException(status_code=400, detail="El análisis no es válido.")
+    if aviso := exceso(body.analisis):
+        raise HTTPException(status_code=400, detail=aviso)
+    with CERROJO_FIGURAS:
+        figura = figura_original(body.analisis)
+        return {"figura": imagen_base64(figura) if figura is not None else None}
+
+
 @app.post("/api/config")
 def configurar(body: AnalisisBody) -> dict[str, Any]:
     try:
@@ -249,6 +262,7 @@ def comparar_resultados(body: CompararBody) -> dict[str, Any]:
         "ganadores": resultado["ganadores"],
         "mejor_valor": resultado["mejor_valor"],
         "conclusion": resultado["conclusion"],
+        "justificacion": resultado["justificacion"],
         "advertencias": resultado["advertencias"],
         "figura": imagen,
     }

@@ -25,6 +25,43 @@ function Conclusion({ texto }) {
   );
 }
 
+/** Por qué se eligió el algoritmo frente a cada uno de los demás. */
+function Justificacion({ justificacion }) {
+  const { elegido, comparaciones, no_ejecutados } = justificacion;
+  return (
+    <>
+      {comparaciones.length > 0 && (
+        <section>
+          <h2 className="t-seccion mt-e3 mb-e2">Por qué {elegido} y no los demás</h2>
+          <div className="grid items-start gap-e2 wide:grid-cols-2">
+            {comparaciones.map(({ rival, diferencia, medicion, veredicto }) => (
+              <Tarjeta key={rival} titulo={`${elegido} frente a ${rival}`}>
+                <dl className="space-y-6">
+                  {[
+                    ["En qué se diferencian", diferencia],
+                    ["Qué se midió", medicion],
+                    [`Por qué se elige ${elegido}`, veredicto],
+                  ].map(([etiqueta, contenido]) => (
+                    <div key={etiqueta}>
+                      <dt className="t-etiqueta mb-1 text-apagado-aa">{etiqueta}</dt>
+                      <dd className="t-cuerpo">{contenido}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Tarjeta>
+            ))}
+          </div>
+        </section>
+      )}
+      {no_ejecutados.length > 0 && (
+        <Tarjeta titulo="Algoritmos que no se ejecutaron">
+          <Tabla titulo="Algoritmos que no se ejecutaron" registros={no_ejecutados} />
+        </Tarjeta>
+      )}
+    </>
+  );
+}
+
 export default function Comparacion() {
   const { comparacion, ejecucion, descargarEvidencia, ocupado, ir } = useExperimento();
 
@@ -51,6 +88,7 @@ export default function Comparacion() {
       </Tarjeta>
       {comparacion.figura && <Figura base64={comparacion.figura} alt="Comparación de algoritmos" />}
       <Conclusion texto={comparacion.conclusion} />
+      {comparacion.justificacion && <Justificacion justificacion={comparacion.justificacion} />}
       {comparacion.advertencias.length > 0 && (
         <Tarjeta titulo="Antes de interpretar">
           <Lista items={comparacion.advertencias} />
