@@ -8,6 +8,11 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+import matplotlib
+
+# Backend sin ventanas: en macOS el nativo falla fuera del hilo principal.
+matplotlib.use("Agg")
+
 import matplotlib.pyplot as plt
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
