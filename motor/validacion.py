@@ -149,7 +149,7 @@ def _explicar_formatos(grafo: dict[str, Any], formas: dict[str, str | None]) -> 
     if len(usados) > 1:
         errores.append(
             "Formatos mezclados: "
-            + "; ".join(f"{', '.join(nodos)} usa {nombres[f]}" for f, nodos in usados.items())
+            + "; ".join(f"{', '.join(nodos)} {'usan' if len(nodos) > 1 else 'usa'} {nombres[f]}" for f, nodos in usados.items())
             + ". Use el mismo formato en todos los nodos."
         )
     for nodo, valor in grafo.items():
@@ -699,8 +699,17 @@ def construir_config(analisis: dict[str, Any], respuestas: dict[str, Any]) -> di
                 + ") y verificada como admisible/consistente para movimientos uniformes."
             )
         elif analisis.get("heuristica_cruda"):
-            config["heuristica"] = analisis["heuristica_cruda"]
-            notas.append("Se usa la heurística del archivo; verifique su admisibilidad.")
+            h = analisis["heuristica_cruda"]
+            if set(grafo) - set(h) or not all(_es_numero(h[n]) and h[n] >= 0 for n in grafo):
+                raise ValueError(
+                    "La heurística del archivo debe dar un número no negativo a cada celda libre, "
+                    'con claves "fila,columna". Corrígela o usa la automática.'
+                )
+            config["heuristica"] = {n: float(h[n]) for n in grafo}
+            config["heuristica_admissible"], config["heuristica_consistente"] = _verificar_heuristica(
+                grafo, config["heuristica"], config["objetivo"]
+            )
+            notas.append("Se usa la heurística del archivo, comprobada para este destino.")
 
     elif "inicio_hc" in respuestas:
         dominio, inicio_hc = analisis["dominio"], respuestas["inicio_hc"]

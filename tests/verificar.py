@@ -138,6 +138,16 @@ def main() -> None:
         assert vacia["ganadores"] == [] and vacia["mejor_valor"] is None, vacia
         assert "sin ganador" in vacia["conclusion"] and "Ningún algoritmo" in vacia["advertencias"][0]
 
+    # La heurística propia de un laberinto también se comprueba.
+    mapa = {"laberinto": [[0, 0]], "inicio": [0, 0], "objetivo": [0, 1], "heuristica": {"0,0": 9, "0,1": 0}}
+    propia = construir_config(analizar(mapa), {"heuristica_auto": False})
+    assert propia["heuristica_admissible"] is False, propia
+    try:
+        construir_config(analizar({**mapa, "heuristica": {"0,0": "x"}}), {"heuristica_auto": False})
+        raise AssertionError("Se aceptó una heurística incompleta")
+    except ValueError:
+        pass
+
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 
 
