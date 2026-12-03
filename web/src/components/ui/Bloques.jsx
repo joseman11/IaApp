@@ -43,7 +43,7 @@ export function Lista({ items }) {
   );
 }
 
-/** Con `enfocar`, al aparecer se desplaza lo justo para quedar a la vista. */
+/** Con `enfocar` se desplaza lo justo para quedar a la vista, y otra vez si ese valor cambia. */
 export function Aviso({ tipo = "info", enfocar = false, children }) {
   const caja = useRef(null);
   useEffect(() => {

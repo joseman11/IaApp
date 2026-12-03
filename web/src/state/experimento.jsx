@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { MODULOS } from "../config/modulos.js";
 import { csvDe, descargar, obtenerEjemplos, post } from "../lib/api.js";
 
 const Contexto = createContext(null);
@@ -24,6 +25,18 @@ function aplicarDefectos(lista, base) {
   return siguiente;
 }
 
+/** Qué falta para entrar a cada paso; null si ya se puede. */
+function calcularBloqueos({ analisis, config, ejecucion }) {
+  const archivo = !analisis
+    ? "Primero analiza un archivo en Carga."
+    : analisis.valido
+      ? null
+      : "El archivo tiene errores: corrígelo o elige otro en Carga.";
+  const respuestas = archivo ?? (config ? null : "Primero guarda tus respuestas en Preguntas.");
+  const resultados = respuestas ?? (ejecucion ? null : "Primero ejecuta el experimento en Inferencia.");
+  return [null, analisis ? null : archivo, archivo, respuestas, resultados, resultados];
+}
+
 const claves = (lista) =>
   lista
     .map((pregunta) => pregunta.key)
@@ -44,11 +57,13 @@ export function ProveedorExperimento({ children }) {
   const [plan, setPlan] = useState(null);
   const [ejecucion, setEjecucion] = useState(null);
   const [comparacion, setComparacion] = useState(null);
-  const [mensaje, setMensaje] = useState("");
+  // { texto, enfocar }: un objeto nuevo en cada aviso permite volver a llevarlo a la vista.
+  const [mensaje, setMensaje] = useState(null);
   const [error, setError] = useState("");
   const [reintentable, setReintentable] = useState(false);
   const [pendientes, setPendientes] = useState(0);
   const ocupado = pendientes > 0;
+  const bloqueos = calcularBloqueos({ analisis, config, ejecucion });
 
   async function cargarEjemplos() {
     setEstadoEjemplos("cargando");
@@ -107,7 +122,10 @@ export function ProveedorExperimento({ children }) {
   function responder(clave, dato) {
     setRespuestas((anterior) => ({ ...anterior, [clave]: dato }));
     if (ejecucion) {
-      setMensaje("Cambiaste una respuesta: se descartaron los resultados anteriores. Guarda y vuelve a ejecutar.");
+      // Sin enfocar: no debe mover la página mientras se responde.
+      setMensaje({
+        texto: "Cambiaste una respuesta: se descartaron los resultados anteriores. Guarda y vuelve a ejecutar.",
+      });
     }
     invalidar();
   }
@@ -132,12 +150,19 @@ export function ProveedorExperimento({ children }) {
 
   function mostrar(destino) {
     setPaso(destino);
-    setMensaje("");
+    setMensaje(null);
     setError("");
   }
 
-  /** Navega a un módulo y pide lo que le falte. */
+  /** Navega a un módulo y pide lo que le falte; si está bloqueado, explica por qué. */
   function ir(destino) {
+    if (bloqueos[destino]) {
+      setMensaje({
+        texto: `${MODULOS[destino].nombre} está bloqueado. ${bloqueos[destino]}`,
+        enfocar: true,
+      });
+      return;
+    }
     mostrar(destino);
     if (destino === 2 && analisis?.valido) {
       // Sin preguntas previas, la propia vista vacía ofrece reintentar.
@@ -152,7 +177,7 @@ export function ProveedorExperimento({ children }) {
     setAnalisis(null);
     setRespuestas({});
     setPreguntas([]);
-    setMensaje("");
+    setMensaje(null);
     setError("");
   }
 
@@ -202,7 +227,10 @@ export function ProveedorExperimento({ children }) {
       if (claves(preguntas) !== claves(actualizadas.preguntas)) {
         setPreguntas(actualizadas.preguntas);
         setRespuestas((anterior) => aplicarDefectos(actualizadas.preguntas, anterior));
-        setMensaje("La meta elegida añadió nuevas preguntas. Revísalas y guarda otra vez.");
+        setMensaje({
+          texto: "La meta elegida añadió nuevas preguntas. Revísalas y guarda otra vez.",
+          enfocar: true,
+        });
         return;
       }
       setConfig(datos.config);
@@ -256,7 +284,7 @@ export function ProveedorExperimento({ children }) {
     );
   }
 
-  // Estado de cada paso para la navegación: "listo", "error" o "pendiente".
+  // Estado de cada paso para la navegación: "listo", "error", "pendiente" o "bloqueado".
   const estados = [
     analisis ? "listo" : "pendiente",
     analisis ? (analisis.valido ? "listo" : "error") : "pendiente",
@@ -264,11 +292,11 @@ export function ProveedorExperimento({ children }) {
     plan ? "listo" : "pendiente",
     ejecucion ? "listo" : "pendiente",
     comparacion ? "listo" : "pendiente",
-  ];
+  ].map((estado, indice) => (bloqueos[indice] ? "bloqueado" : estado));
 
   const valor = {
     paso, ejemplos, estadoEjemplos, reintentable, nombreArchivo, texto, analisis, respuestas, preguntas, config, plan,
-    ejecucion, comparacion, mensaje, error, ocupado, estados,
+    ejecucion, comparacion, mensaje, error, ocupado, estados, bloqueos,
     ir, usarTexto, reiniciar, analizarTexto, guardarRespuestas, ejecutarExperimento,
     compararExperimento, descargarTraza, descargarEvidencia, cargarEjemplos,
     responder, avisarError: setError,

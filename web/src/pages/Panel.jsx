@@ -15,10 +15,10 @@ import Trazas from "./panel/Trazas.jsx";
 import Validacion from "./panel/Validacion.jsx";
 
 const VISTAS = [Carga, Validacion, Preguntas, Inferencia, Trazas, Comparacion];
-const ESTADOS = { listo: "Listo", error: "Con errores", pendiente: "Pendiente" };
+const ESTADOS = { listo: "Listo", error: "Con errores", pendiente: "Pendiente", bloqueado: "Bloqueado" };
 
 function Navegacion() {
-  const { paso, estados, ir } = useExperimento();
+  const { paso, estados, bloqueos, ir } = useExperimento();
   const lista = useRef(null);
 
   // En móvil la lista se desplaza en horizontal: mantiene a la vista el paso actual.
@@ -41,9 +41,16 @@ function Navegacion() {
               <button
                 type="button"
                 aria-current={actual ? "step" : undefined}
+                // Sigue siendo enfocable: al pulsarlo se explica qué falta.
+                aria-disabled={bloqueos[indice] ? true : undefined}
+                title={bloqueos[indice] ?? undefined}
                 onClick={() => ir(indice)}
                 className={`flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left whitespace-nowrap transition-colors duration-150 focus-visible:outline-blanco focus-visible:shadow-none desk:min-h-15 desk:px-5 ${
-                  actual ? "bg-naranja text-negro" : "text-blanco hover:bg-oscuro"
+                  actual
+                    ? "bg-naranja text-negro"
+                    : bloqueos[indice]
+                      ? "cursor-not-allowed text-sutil"
+                      : "text-blanco hover:bg-oscuro"
                 }`}
               >
                 <span className="w-4 text-[16px] tabular-nums">{indice + 1}</span>
@@ -170,7 +177,11 @@ export default function Panel() {
                 )}
               </Aviso>
             )}
-            {mensaje && <Aviso>{mensaje}</Aviso>}
+            {mensaje && (
+              <Aviso enfocar={mensaje.enfocar && mensaje} key={mensaje.texto}>
+                {mensaje.texto}
+              </Aviso>
+            )}
           </div>
         )}
         <motion.div
