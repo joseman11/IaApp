@@ -248,6 +248,20 @@ def _analizar_grafo(data: dict[str, Any], resultado: dict[str, Any]) -> None:
     _validar_heuristica(data, grafo, resultado)
 
 
+def _verificar_heuristica(
+    grafo: dict[str, list[tuple[str, float]]], h: dict[str, float], objetivo: str
+) -> tuple[bool | None, bool | None]:
+    """Admisibilidad y consistencia de ``h`` hacia ``objetivo``; ``None`` si no se puede comprobar."""
+    if any(costo < 0 for aristas in grafo.values() for _, costo in aristas):
+        return None, None
+    distancias = _distancias_hacia(grafo, objetivo)
+    admisible = all(h[n] <= distancias.get(n, math.inf) + 1e-9 for n in grafo)
+    consistente = h[objetivo] <= 1e-9 and all(
+        h[u] <= c + h[v] + 1e-9 for u, aristas in grafo.items() for v, c in aristas
+    )
+    return admisible, consistente
+
+
 def _validar_heuristica(
     data: dict[str, Any], grafo: dict[str, list[tuple[str, float]]], resultado: dict[str, Any]
 ) -> None:
@@ -542,18 +556,25 @@ def construir_config(analisis: dict[str, Any], respuestas: dict[str, Any]) -> di
                     raise ValueError("Faltan valores de h(n) para: " + ", ".join(sorted(faltan)))
                 h = {str(k): float(v) for k, v in cargada.items()}
                 config["heuristica_origen"] = "cargada por el usuario"
-                config["heuristica_admissible"] = None
-                config["heuristica_consistente"] = None
-                notas.append(
-                    "Heurística cargada desde la interfaz; verifique su admisibilidad antes de interpretar optimalidad."
-                )
+                notas.append("Heurística cargada desde la interfaz.")
             except (json.JSONDecodeError, ValueError) as exc:
                 raise ValueError(f"Heurística inválida: {exc}") from exc
         config["heuristica"] = h
-        if h is not None and config["objetivo"] != analisis.get("objetivo"):
-            notas.append(
-                "El destino elegido difiere del declarado en el archivo: la heurística debe revisarse para el nuevo objetivo."
-            )
+        if h is not None:
+            # Se comprueba contra el grafo y el destino que de verdad se van a usar.
+            admisible, consistente = _verificar_heuristica(grafo, h, config["objetivo"])
+            config["heuristica_admissible"] = admisible
+            config["heuristica_consistente"] = consistente
+            if config["objetivo"] != analisis.get("objetivo"):
+                config["costo_optimo"] = None
+                notas.append(
+                    "El destino elegido difiere del declarado en el archivo: la heurística se volvió a comprobar "
+                    f"para {config['objetivo']}."
+                )
+            if admisible is False:
+                notas.append(
+                    f"h(n) sobrestima el costo hasta {config['objetivo']}: A* no garantiza la ruta óptima."
+                )
 
     elif tipo == "laberinto":
         grilla = analisis["laberinto"]

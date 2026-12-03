@@ -90,6 +90,12 @@ def main() -> None:
     assert not comparacion["tabla"].empty
     assert "Criterio prioritario →" in comparacion["conclusion"]
 
+    # Con otro destino, la heurística del archivo deja de ser admisible y se declara así.
+    otro = verificar("grafo_con_heuristica.json", "costo_minimo", objetivo="D")
+    assert otro[0]["heuristica_admissible"] is False, otro[0]["notas"]
+    assert "Admisibilidad: NO cumplida" in " ".join(otro[1]["experimento"]["condiciones_comunes"])
+    assert heuristica[0]["heuristica_admissible"] is True
+
     print("OK: 13 verificaciones de carga, reglas, algoritmos, trazas y comparación.")
 
 
